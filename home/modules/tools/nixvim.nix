@@ -227,7 +227,9 @@ in
         pattern = [ "*" ];
         callback.__raw = ''
           function()
-            vim.fn.jobstart('fcitx5-remote -c')
+            if vim.fn.executable('fcitx5-remote') == 1 then
+              vim.fn.system({ 'fcitx5-remote', '-c' })
+            end
           end
         '';
       }
@@ -236,8 +238,10 @@ in
         pattern = [ "*" ];
         callback.__raw = ''
           function()
-            vim.g.fcitx_state = vim.fn.system('fcitx5-remote')[0]
-            vim.fn.jobstart('fcitx5-remote -c')
+            if vim.fn.executable('fcitx5-remote') == 1 then
+              vim.g.fcitx_state = vim.trim(vim.fn.system({ 'fcitx5-remote' }))
+              vim.fn.system({ 'fcitx5-remote', '-c' })
+            end
           end
         '';
       }
@@ -246,8 +250,8 @@ in
         pattern = [ "*" ];
         callback.__raw = ''
           function()
-            if vim.g.fcitx_state == '2' then
-              vim.fn.jobstart('fcitx5-remote -o')
+            if vim.g.fcitx_state == '2' and vim.fn.executable('fcitx5-remote') == 1 then
+              vim.fn.system({ 'fcitx5-remote', '-o' })
             end
           end
         '';

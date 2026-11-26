@@ -1,0 +1,74 @@
+---
+name: nixos_math
+version: "2026-11-14"
+sort: by_weight
+use_preset_vocabulary: false
+...
+
+# 数学基础与高等数学
+集合论	ji he lun	1000
+命题逻辑	ming ti luo ji	1000
+充分条件	chong fen tiao jian	1000
+必要条件	bi yao tiao jian	1000
+充要条件	chong yao tiao jian	1000
+函数	han shu	1000
+复合函数	fu he han shu	1000
+反函数	fan han shu	1000
+极限	ji xian	1000
+无穷小	wu qiong xiao	1000
+连续性	lian xu xing	1000
+导数	dao shu	1000
+微分	wei fen	1000
+偏导数	pian dao shu	1000
+方向导数	fang xiang dao shu	1000
+梯度	ti du	1000
+散度	san du	1000
+旋度	xuan du	1000
+积分	ji fen	1000
+定积分	ding ji fen	1000
+不定积分	bu ding ji fen	1000
+重积分	zhong ji fen	1000
+线积分	xian ji fen	1000
+曲面积分	qu mian ji fen	1000
+微积分	wei ji fen	1200
+泰勒展开	tai le zhan kai	1000
+级数	ji shu	1000
+幂级数	mi ji shu	1000
+线性代数	xian xing dai shu	1200
+向量	xiang liang	1000
+向量空间	xiang liang kong jian	1000
+线性变换	xian xing bian huan	1000
+矩阵	ju zhen	1200
+行列式	hang lie shi	1000
+特征值	te zheng zhi	1200
+特征向量	te zheng xiang liang	1200
+本征值	ben zheng zhi	1000
+本征向量	ben zheng xiang liang	1000
+矩阵分解	ju zhen fen jie	1000
+奇异值分解	qi yi zhi fen jie	1000
+正交矩阵	zheng jiao ju zhen	1000
+概率论	gai lv lun	1200
+随机变量	sui ji bian liang	1000
+概率分布	gai lv fen bu	1000
+期望值	qi wang zhi	1000
+方差	fang cha	1000
+协方差	xie fang cha	1000
+贝叶斯	bei ye si	1200
+贝叶斯定理	bei ye si ding li	1200
+条件概率	tiao jian gai lv	1000
+大数定律	da shu ding lv	1000
+中心极限定理	zhong xin ji xian ding li	1000
+统计学	tong ji xue	1000
+标准差	biao zhun cha	1000
+回归分析	hui gui fen xi	1000
+离散数学	li san shu xue	1200
+图论	tu lun	1000
+有向图	you xiang tu	1000
+无向图	wu xiang tu	1000
+邻接矩阵	lin jie ju zhen	1000
+组合数学	zu he shu xue	1000
+排列组合	pai lie zu he	1000
+递推关系	di tui guan xi	1000
+数论	shu lun	1000
+同余	tong yu	1000
+渐近复杂度	jian jin fu za du	1000

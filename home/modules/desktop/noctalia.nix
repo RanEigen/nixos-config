@@ -44,7 +44,7 @@
       };
       widget = {
         clock.format = "{:%H:%M:%S}";
-        launcher.custom_image = toString ../../../assets/nixos-logo.png;
+        launcher.custom_image = "${../../../assets/nixos-logo.png}";
       };
       # 壁纸选择留在 GUI 状态中，本地媒体不进入 flake 源。
     };

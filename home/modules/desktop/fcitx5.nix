@@ -1,17 +1,15 @@
 # Fcitx5 / Rime 用户配置；系统接线见 modules/input-method.nix。
-{ userConfig, ... }:
+{ pkgs, userConfig, ... }:
 
+let
+  wanxiangGrammar = pkgs.fetchurl {
+    url = "https://github.com/amzxyz/RIME-LMDG/releases/download/LTS/wanxiang-lts-zh-hans.gram";
+    hash = "sha256-ZRKIPE7AwgFb7sqQcV1NzXQ2ctg1iAxp6YGKaIYJuhk=";
+  };
+in
 {
   xdg = {
     configFile = {
-      # 1. 彻底禁用云拼音（雾凇词库已足够，零延迟）
-      "fcitx5/conf/cloudpinyin.conf".text = ''
-        Enable=False
-        Toggle Key=
-        Minimum Pinyin Length=2
-        Backend=Baidu
-      '';
-
       # 用户配置优先于 /etc/xdg，必须显式引用同一主题名。
       # 此文件归 HM 管理，GUI 改动应回写本模块；主题插件仍由系统模块安装。
       "fcitx5/conf/classicui.conf" = {
@@ -132,25 +130,55 @@
       };
     };
     dataFile = {
+      "fcitx5/rime/wanxiang-lts-zh-hans.gram".source = wanxiangGrammar;
+      "fcitx5/rime/rime_ice.extended.dict.yaml".source = ./rime/rime_ice.extended.dict.yaml;
+      "fcitx5/rime/nixos_math.dict.yaml".source = ./rime/nixos_math.dict.yaml;
+      "fcitx5/rime/nixos_computer.dict.yaml".source = ./rime/nixos_computer.dict.yaml;
+
       # 5. 雾凇拼音：启用 rime_ice；定制全部收在 patch 下（rime 只读 patch 键）
       "fcitx5/rime/default.custom.yaml".text = ''
         patch:
           "schema_list":
             - schema: rime_ice
+            - schema: double_pinyin_flypy
 
-          "engine/processors":
-            - ascii_composer
-            - recognizer
-            - key_binder
-            - speller
-            - punctuator
-            - selector
-            - navigator
-            - express_editor
-            - fluency_editor
+      '';
 
-          # 用户词典记忆（词频动态调整）
+      # 雾凇官方提供的万象语法模型配方：增强上下文词语搭配预测。
+      "fcitx5/rime/rime_ice.custom.yaml".text = ''
+        patch:
+          # translator 必须补丁到方案本身；default 不会自动继承这些字段。
           "translator/enable_user_dict": true
+          "translator/dictionary": rime_ice.extended
+          "translator/user_dict": rime_ice
+          grammar:
+            language: wanxiang-lts-zh-hans
+            collocation_max_length: 6
+            collocation_min_length: 3
+            collocation_penalty: -14
+            non_collocation_penalty: -6
+            weak_collocation_penalty: -100
+            rear_penalty: -20
+          "translator/contextual_suggestions": false
+          "translator/max_homophones": 8
+      '';
+
+      # 可选试用小鹤双拼；默认仍为全拼，且共用扩展词库、万象和原用户词典。
+      "fcitx5/rime/double_pinyin_flypy.custom.yaml".text = ''
+        patch:
+          "translator/dictionary": rime_ice.extended
+          "translator/user_dict": rime_ice
+          "translator/enable_user_dict": true
+          "translator/contextual_suggestions": false
+          "translator/max_homophones": 8
+          grammar:
+            language: wanxiang-lts-zh-hans
+            collocation_max_length: 6
+            collocation_min_length: 3
+            collocation_penalty: -14
+            non_collocation_penalty: -6
+            weak_collocation_penalty: -100
+            rear_penalty: -20
       '';
 
     };

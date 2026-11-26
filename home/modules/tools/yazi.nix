@@ -11,7 +11,7 @@
     # 主配置：显示隐藏文件、自然排序、目录置顶
     # 非空 settings 才会生成 yazi.toml。
     settings = {
-      manager = {
+      mgr = {
         show_hidden = true;
         sort_by = "natural";
         sort_dir_first = true;

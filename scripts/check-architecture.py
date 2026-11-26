@@ -24,7 +24,15 @@ for path in files:
             errors.append(f"{relative}: host-specific identifier in shared layer")
         if re.search(r"(?:\.\./|\./)hosts/", text):
             errors.append(f"{relative}: shared layer imports a host")
-    if path.name == "default.nix":
+    if relative == Path("config/default.nix"):
+        # The configuration data entry point aggregates namespaces, not modules.
+        expected = {"user": "user.nix", "preferences": "preferences.nix", "nix": "nix-settings.nix"}
+        code = "\n".join(line.split("#", 1)[0] for line in text.splitlines())
+        assignments = dict(re.findall(r"(\w+)\s*=\s*import\s+\./([\w.-]+);", code))
+        remainder = re.sub(r"\w+\s*=\s*import\s+\./[\w.-]+;", "", code)
+        if assignments != expected or not re.fullmatch(r"\s*\{\s*\}\s*", remainder):
+            errors.append(f"{relative}: must only aggregate the three configuration namespaces")
+    elif path.name == "default.nix":
         lines = [line.split("#", 1)[0] for line in text.splitlines()]
         code = "\n".join(lines)
         if not re.fullmatch(r"\s*\{\s*imports\s*=\s*\[[^\]]*\];\s*\}\s*", code):

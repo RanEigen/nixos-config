@@ -8,7 +8,6 @@
     imv
     opencode
     pi-coding-agent
-    codex
     wpsoffice-cn
 
     wechat

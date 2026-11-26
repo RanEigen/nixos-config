@@ -5,13 +5,26 @@
 
 ## 升级流程（顶部 checklist 逐项执行）
 
-不使用维护缩写或包装函数。以下是 OMEN 的完整流程，使用 `&&` 保证任一步失败就停止；其他主机应按自己的存储方案选择快照步骤。
+不使用维护缩写或包装函数。以下是 OMEN 的完整流程，分阶段手动确认；快照与切换使用 `&&` 保证任一步失败就停止。其他主机应按自己的存储方案选择快照步骤。
+
+分阶段执行；任一步失败都停止，不要继续切换：
 
 ```bash
-cd ~/nixos-config &&
-nix flake update nixpkgs &&
-nix flake check --no-write-lock-file &&
-nix build .#nixosConfigurations.omen.config.system.build.toplevel --no-link --no-write-lock-file &&
+cd ~/nixos-config
+nix flake update nixpkgs
+git diff -- flake.lock
+```
+
+检查锁文件差异和 [维护例外](maintenance-exceptions.md) 后再继续：
+
+```bash
+nix flake check --no-write-lock-file
+nix build .#nixosConfigurations.omen.config.system.build.toplevel --no-link --no-write-lock-file
+```
+
+只有检查与构建都成功后，创建快照并切换。`&&` 保证快照失败时不会执行后续命令：
+
+```bash
 sudo snapper -c root create -t single --cleanup-algorithm number -d "before rebuild" &&
 sudo snapper -c home create -t single --cleanup-algorithm number -d "before rebuild" &&
 nh os switch .#omen
@@ -31,6 +44,28 @@ Topgrade 不负责 Nix/系统/Home Manager 更新，也不执行 NixOS 重建命
 - [ ] 变更合规：STANDARDS §4 IM 双作用域两处同步（input-method.nix + umbriel.nix）
 
 Umbriel 启动、护眼服务与图形授权的部署验收见 [会话维护记录](umbriel-maintenance.md)。
+
+## 故障恢复与数据备份
+
+### 系统更新失败
+
+- 如果新系统仍能启动，先查看代际，再切回上一个已知可用代际：
+  ```bash
+  nh os info
+  nh os rollback
+  ```
+- 如果新系统无法正常启动，在 Limine 启动菜单选择旧的 NixOS generation。OMEN 的启动菜单只保留有限代际；启动后用 `nh os info` 确认状态。
+- NixOS generation 回滚不回滚 `/home` 或 Noctalia 可写状态。不要为了系统回滚直接恢复整个 `/home` 快照；需要恢复个人文件时，先用 `sudo snapper -c home list` 找到快照，再按文件选择恢复。
+- Snapper 快照只在本机磁盘上，不能替代异地/离线备份；根快照和 home 快照用途不同。不要在未确认目标快照和子卷布局前运行整卷回滚或删除命令。
+
+### 建议单独备份的数据
+
+- **SOPS age 私钥**：`/var/lib/sops-nix/keys.txt`。加密的 `secrets/secrets.yaml` 本身不能替代私钥；将私钥放入受保护的外部备份，并验证可读。
+- **个人数据**：`~/Documents`、不在 Git 中的项目/代码，以及 `~/.local/share/comfyui`（模型、工作流、设置和自定义节点）。
+- **桌面与输入法状态**：`~/.local/state/noctalia/settings.toml`、Rime 用户词典/学习数据。升级前可备份；不要将旧版 Noctalia 状态或 Rime 数据库不加检查地覆盖到新版。
+- **本地媒体**：README 列出的 `assets/wallpapers/`、`assets/VideoWallpapers/`、`assets/nixos-wallpaper/` 已从 Git 跟踪中排除，clone 或系统重装不会恢复。
+
+备份目标应位于独立设备或可信的异地存储；完成备份后定期抽样验证恢复，而不只是确认备份命令成功。
 
 ## 历史破坏性变更档案（踩过才记）
 

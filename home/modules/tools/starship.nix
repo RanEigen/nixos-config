@@ -13,7 +13,7 @@
 
       # 左右分栏布局：第一行 = 导航 + 环境，第二行 = 输入提示符
       format = "$os$username$directory$git_branch$git_status\${custom.nix}$nix_shell$line_break$character";
-      right_format = "$package$c$cpp$fortran$rust$java$haskell$python$go$nodejs$ruby$lua$perl$php$cmake$pixi$cmd_duration$jobs$status";
+      right_format = "$package$c$cpp$fortran$rust$java$haskell$python$golang$nodejs$ruby$lua$perl$php$cmake$pixi$cmd_duration$jobs$status";
 
       add_newline = false;
       command_timeout = 500;

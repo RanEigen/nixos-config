@@ -9,6 +9,7 @@
 | `home/modules/tools/fish.nix`：补全生成覆盖 | 包内补全生成被截断 | 更新对应软件包后，检查上游生成文件完整且通过 `fish --no-config --no-execute`，移除覆盖后再验证交互补全；现有 derivation 已校验结束标记和语法。 |
 | `hosts/omen/omen.nix`：`acpi_call` 签名 | 上游安装流程未生成所需模块证书 | 更新 nixpkgs 后检查上游是否已正确生成证书；移除 overlay 后构建本机所用内核，并在启动后验证模块加载及 OMEN 服务。仅求值通过不足以删除。 |
 | `flake.nix`：固定 `omen-rs` revision | 机型专属 EC/风扇控制采用显式版本 | 升级时审查上游硬件写入和服务变更，构建后在本机检查服务、功耗及风扇；验证前保持固定，不自动跟随分支。 |
+| `overlays/temporary-package-build-fixes.nix` | 锁定 nixpkgs 中部分 Rust 包的系统库发现失败 | 更新 nixpkgs 后逐个移除 override 并构建对应包；Clash Verge 还须核验 wrapper 指向的 unwrapped 包及服务启动。各补丁的上游 PR 或失败原因见源码。 |
 
 ## 用户 profile 软件
 

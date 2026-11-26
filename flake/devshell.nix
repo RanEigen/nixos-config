@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   perSystem = { pkgs, ... }: {
     devShells = {
       default = pkgs.mkShell {
@@ -15,12 +14,9 @@
           nixpkgs-hammering
           nix-diff
           gitleaks
-          actionlint
-          zizmor
           shfmt
           typos
           taplo
-          just
         ];
       };
       # Each project remains responsible for selecting its compiler/runtime versions.

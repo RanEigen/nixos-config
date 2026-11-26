@@ -2,8 +2,7 @@
 { hostConfig, ... }:
 {
   networking = {
-    hostName = hostConfig.hostName;
-    inherit (hostConfig) hostId;
+    inherit (hostConfig) hostName hostId;
     networkmanager.enable = true;
     firewall.enable = true;
   };

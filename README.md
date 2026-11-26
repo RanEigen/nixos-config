@@ -13,6 +13,7 @@
 | OMEN 硬件、引导、存储、性能 | `hosts/omen/` |
 | 用户身份、地理位置等共享偏好、主题数据 | `config/` |
 | 升级与切换 | [升级流程](docs/upgrade-checklist.md) |
+| 更新失败、回滚与备份 | [恢复与备份](docs/upgrade-checklist.md#故障恢复与数据备份) |
 | 代理使用、排障记录 | [代理说明](docs/proxy.md)、`docs/troubleshooting/` |
 
 主机显式选择 profiles；profiles 组合系统和用户模块。共享层不依赖具体主机。新机器应使用目标机硬件配置，不复制 OMEN 的 EC、PCI 或显示器设置。架构约定见 [STANDARDS.md](STANDARDS.md)，迁移记录见[架构整理记录](docs/architecture-migration.md)。
@@ -32,7 +33,7 @@ nh os rollback           # 系统回滚
 
 重建与升级使用[完整操作流程](docs/upgrade-checklist.md)，不提供包装函数或维护缩写。**直接运行 `nh os switch` 不会自动创建 Snapper 快照**；OMEN 切换前必须显式创建 `/` 和 `/home` 快照，任一步失败即停止。临时补丁的复核条件见[维护例外清单](docs/maintenance-exceptions.md)。
 
-手写 Fish 缩写仅有 `..`、`...`、`ll`、`lg`、`v`、`y`、`clip`、`tg`，插件及约束见 `home/modules/tools/fish.nix` 和 [维护标准](STANDARDS.md)。Nix 生态工具的系统/devShell 归属按对应模块维护。
+手写 Fish 缩写为 `..`、`...`、`v`、`y`、`clip`，目录导航函数为 `mkcd`、`gitroot`、`pickdir`；插件及约束见 `home/modules/tools/fish.nix` 和 [维护标准](STANDARDS.md)。Nix 生态工具的系统/devShell 归属按对应模块维护。
 
 ## 验证
 

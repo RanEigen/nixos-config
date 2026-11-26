@@ -1,0 +1,17 @@
+---
+name: rime_ice.extended
+version: "1.1"
+sort: by_weight
+use_preset_vocabulary: true
+import_tables:
+  # Rime 不递归展开被导入词典的 import_tables，必须显式列出基础词库。
+  - cn_dicts/8105
+  - cn_dicts/base
+  - cn_dicts/ext
+  - cn_dicts/tencent
+  - cn_dicts/others
+  # 保留主词典中的大写字母与数字。
+  - rime_ice
+  - nixos_math
+  - nixos_computer
+...

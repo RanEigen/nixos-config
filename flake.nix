@@ -46,6 +46,10 @@
       url = "github:nix-community/nix-index-database";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    selector4nix = {
+      url = "github:StarryReverie/selector4nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     omen-rs = {
       url = "github:RanEigen/omen-rs/1ca90bb474dc6b35edc33932c0cb9f3b41cab1be";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -67,6 +71,7 @@
           _module.args.pkgs = import inputs.nixpkgs {
             inherit system;
             config = userConfig.nix.nixpkgsConfig;
+            overlays = [ (import ./overlays/temporary-package-build-fixes.nix) ];
           };
         };
       imports = [
@@ -78,6 +83,7 @@
           # sops-nix 兼容项；退出条件与验证见 docs/maintenance-exceptions.md。
           buildGo125Module = final.buildGoModule;
         };
+        overlays.temporaryPackageBuildFixes = import ./overlays/temporary-package-build-fixes.nix;
         nixosConfigurations.${hostConfig.hostName} = inputs.nixpkgs.lib.nixosSystem {
           inherit (hostConfig) system;
           specialArgs = {
@@ -87,6 +93,7 @@
           };
           modules = [
             inputs.chaotic.nixosModules.default
+            inputs.selector4nix.nixosModules.selector4nix
             ./hosts/omen
           ];
         };

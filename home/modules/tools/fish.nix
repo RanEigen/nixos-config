@@ -13,67 +13,69 @@
       '';
   programs.fish = {
     enable = true;
-    functions.cat = {
-      description = "Use bat for interactive file viewing, falling back to coreutils cat";
-      body = ''
-        if not status is-interactive
-            command cat $argv
-            return $status
-        end
+    functions = {
+      cat = {
+        description = "Use bat for interactive file viewing, falling back to coreutils cat";
+        body = ''
+          if not status is-interactive
+              command cat $argv
+              return $status
+          end
 
-        command bat --paging=never $argv
-        set -l bat_status $status
-        if test $bat_status -eq 0
-            return 0
-        end
+          command bat --paging=never $argv
+          set -l bat_status $status
+          if test $bat_status -eq 0
+              return 0
+          end
 
-        command cat $argv
-      '';
-    };
-    functions.ls = {
-      description = "Use eza for interactive directory listings";
-      body = ''
-        if not status is-interactive
-            command ls $argv
-            return $status
-        end
+          command cat $argv
+        '';
+      };
+      ls = {
+        description = "Use eza for interactive directory listings";
+        body = ''
+          if not status is-interactive
+              command ls $argv
+              return $status
+          end
 
-        command eza --color=auto --icons=auto $argv
-      '';
-    };
-    functions.mkcd = {
-      description = "Create a directory and enter it";
-      body = ''
-        if test (count $argv) -ne 1
-            echo "Usage: mkcd <directory>" >&2
-            return 2
-        end
+          command eza --color=auto --icons=auto $argv
+        '';
+      };
+      mkcd = {
+        description = "Create a directory and enter it";
+        body = ''
+          if test (count $argv) -ne 1
+              echo "Usage: mkcd <directory>" >&2
+              return 2
+          end
 
-        mkdir -p -- "$argv[1]"; and cd -- "$argv[1]"
-      '';
-    };
-    functions.gitroot = {
-      description = "Change to the current Git repository root";
-      body = ''
-        set -l root (command git rev-parse --show-toplevel 2>/dev/null)
-        or begin
-            echo "gitroot: not inside a Git repository" >&2
-            return 1
-        end
+          mkdir -p -- "$argv[1]"; and cd -- "$argv[1]"
+        '';
+      };
+      gitroot = {
+        description = "Change to the current Git repository root";
+        body = ''
+          set -l root (command git rev-parse --show-toplevel 2>/dev/null)
+          or begin
+              echo "gitroot: not inside a Git repository" >&2
+              return 1
+          end
 
-        cd -- "$root"
-      '';
-    };
-    functions.pickdir = {
-      description = "Find a directory interactively and enter it";
-      body = ''
-        set -l directory (command fd --type d --hidden --exclude .git . | command fzf)
-        or return
+          cd -- "$root"
+        '';
+      };
+      pickdir = {
+        description = "Find a directory interactively and enter it";
+        body = ''
+          set -l directory (command fd --type d --hidden --exclude .git . | command fzf)
+          or return
 
-        if test -n "$directory"
-            cd -- "$directory"
-        end
-      '';
+          if test -n "$directory"
+              cd -- "$directory"
+          end
+        '';
+      };
     };
     plugins = [
       {

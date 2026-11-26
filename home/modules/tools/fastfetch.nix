@@ -1,8 +1,11 @@
 # 终端系统信息；颜色与全局主题同源。
-{ userConfig, ... }:
+{ pkgs, userConfig, ... }:
 let
   palette = userConfig.preferences.catppuccin.palette;
   entry = type: key: keyColor: { inherit type key keyColor; };
+  nixosLogo = pkgs.runCommand "fastfetch-nixos-logo.png" { } ''
+    cp ${../../../assets/nixos-logo.png} "$out"
+  '';
 in
 {
   programs.fastfetch = {
@@ -10,7 +13,7 @@ in
     settings = {
       logo = {
         type = "kitty-direct";
-        source = toString ../../../assets/nixos-logo.png;
+        source = "${nixosLogo}";
         width = 34;
         padding = {
           top = 3;

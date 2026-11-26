@@ -12,7 +12,6 @@
           "home_manager"
           # These applications are upgraded with the Nix configuration.
           "opencode"
-          "codex"
           "zed"
           "vscode"
           "yazi"

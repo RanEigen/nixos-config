@@ -30,7 +30,7 @@ in
     widget = {
       "lockscreen-login-box@HDMI-A-1" = widget "login_box" 960.0 898.0 810.0 196.0 // {
         settings = {
-          background_color = "surface_variant";
+          background_color = "surface_container";
           background_opacity = 0.88;
           background_radius = 12.0;
           center_password_text = false;
@@ -57,7 +57,7 @@ in
       };
       "lockscreen-widget-0000000000000004" = widget "sysmon" 752.0 636.0 352.0 160.0 // {
         settings = {
-          background_color = "outline";
+          background_color = "outline_variant";
           background_opacity = 0.0;
           display = "graph";
           stat = "ram_pct";
@@ -66,7 +66,7 @@ in
       };
       "lockscreen-widget-0000000000000005" = widget "sysmon" 1184.0 652.0 352.0 160.0 // {
         settings = {
-          background_color = "outline";
+          background_color = "outline_variant";
           background_opacity = 0.0;
           color = "on_primary";
           color2 = "on_secondary";

@@ -16,6 +16,13 @@
       hostConfig = import ../hosts/omen/host.nix { inherit userConfig; };
       hostConfiguration = inputs.self.nixosConfigurations.${hostConfig.hostName}.config;
       homeManagerUserConfiguration = hostConfiguration.home-manager.users.${userConfig.user.userName};
+      rimeSharedData = pkgs.symlinkJoin {
+        name = "rime-check-shared-data";
+        paths = [
+          pkgs.rime-ice
+          pkgs.rime-data
+        ];
+      };
       baseProfileConfiguration = inputs.nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = {
@@ -28,6 +35,7 @@
           };
         };
         modules = [
+          inputs.selector4nix.nixosModules.selector4nix
           ../profiles/base.nix
           {
             boot.loader.grub.enable = false;
@@ -60,6 +68,43 @@
         };
       };
       checks = {
+        xdg-user-dirs = pkgs.runCommand "xdg-user-dirs-check" { } ''
+          mkdir -p config
+          cp ${homeManagerUserConfiguration.xdg.configFile."user-dirs.dirs".source} config/user-dirs.dirs
+          export XDG_CONFIG_HOME="$PWD/config"
+          test "$(${pkgs.xdg-user-dirs}/bin/xdg-user-dir DOWNLOAD)" = ${lib.escapeShellArg homeManagerUserConfiguration.xdg.userDirs.download}
+          test "$(${pkgs.xdg-user-dirs}/bin/xdg-user-dir DOCUMENTS)" = ${lib.escapeShellArg homeManagerUserConfiguration.xdg.userDirs.documents}
+          touch "$out"
+        '';
+        # 实际部署到隔离目录，避免只构建 HM 却漏检无效方案补丁和词库。
+        rime-config =
+          pkgs.runCommand "rime-config-check"
+            {
+              nativeBuildInputs = [
+                pkgs.librime
+                (pkgs.python3.withPackages (p: [ p.pyyaml ]))
+              ];
+            }
+            ''
+              export HOME="$TMPDIR/home"
+              export GLOG_logtostderr=1
+                  mkdir -p "$HOME" user/build
+                  ${lib.concatStringsSep "\n" (
+                    lib.mapAttrsToList
+                      (
+                        name: file:
+                        "ln -s ${lib.escapeShellArg "${file.source}"} user/${lib.escapeShellArg (lib.removePrefix "fcitx5/rime/" name)}"
+                      )
+                      (
+                        lib.filterAttrs (
+                          name: _: lib.hasPrefix "fcitx5/rime/" name
+                        ) homeManagerUserConfiguration.xdg.dataFile
+                      )
+                  )}
+                   rime_deployer --build "$PWD/user" ${rimeSharedData}/share/rime-data "$PWD/user/build" > deploy.log 2>&1 || { cat deploy.log; exit 1; }
+                   python ${../scripts/check-rime.py} "$PWD/user" ${rimeSharedData}/share/rime-data
+                  touch "$out"
+            '';
         # 检查手写的日常缩写及要求保留的插件，不执行任何展开命令。
         shell-shortcuts =
           pkgs.runCommand "shell-shortcuts-check"
