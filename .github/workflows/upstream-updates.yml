@@ -1,0 +1,45 @@
+name: Upstream update check
+
+on:
+  schedule:
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-pinned-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check pinned upstream versions and hashes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "## Upstream assets to review"
+            echo
+            echo "Compare these upstream values with the pins in the repository. This check never edits configuration."
+            echo
+            echo "### Rime grammar model"
+            curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+              https://api.github.com/repos/amzxyz/RIME-LMDG/releases/tags/LTS \
+              | jq -r '.assets[] | select(.name == "wanxiang-lts-zh-hans.gram") | "- LTS asset digest: `\(.digest // "digest unavailable")`"'
+            echo "- [Rime LTS release](https://github.com/amzxyz/RIME-LMDG/releases/tag/LTS)"
+            echo
+            echo "### VS Code extensions"
+            for extension in supabase/postgrestools pablodegroot/glsl-intellisense; do
+              version=$(curl -fsSL "https://open-vsx.org/api/$extension/latest" | jq -r '.version')
+              echo "- $extension latest version: \`$version\`"
+            done
+            echo
+            echo "### Mihomo rules"
+            revision=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
+              'https://api.github.com/repos/MetaCubeX/meta-rules-dat/commits?per_page=1' | jq -r '.[0].sha')
+            echo "- Latest revision: \`$revision\`"
+            echo "- [Pinned rule sources](https://github.com/MetaCubeX/meta-rules-dat)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"

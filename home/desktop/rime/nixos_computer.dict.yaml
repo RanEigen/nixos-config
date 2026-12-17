@@ -1,0 +1,107 @@
+---
+name: nixos_computer
+version: "2026-11-14.1"
+sort: by_weight
+use_preset_vocabulary: false
+...
+
+# 计算机基础与软件工程
+计算机	ji suan ji	1200
+计算机科学	ji suan ji ke xue	1200
+计算机网络	ji suan ji wang luo	1200
+数据结构	shu ju jie gou	1200
+算法	suan fa	1200
+算法复杂度	suan fa fu za du	1000
+时间复杂度	shi jian fu za du	1000
+空间复杂度	kong jian fu za du	1000
+编程语言	bian cheng yu yan	1200
+编译器	bian yi qi	1200
+解释器	jie shi qi	1000
+运行时	yun xing shi	1000
+虚拟机	xu ni ji	1000
+操作系统	cao zuo xi tong	1200
+内核	nei he	1000
+驱动程序	qu dong cheng xu	1000
+文件系统	wen jian xi tong	1000
+进程	jin cheng	1200
+线程	xian cheng	1200
+协程	xie cheng	1000
+并发	bing fa	1200
+并行	bing xing	1200
+异步	yi bu	1000
+同步	tong bu	1000
+互斥锁	hu chi suo	1000
+死锁	si suo	1000
+竞态条件	jing tai tiao jian	1000
+内存管理	nei cun guan li	1000
+垃圾回收	la ji hui shou	1000
+指针	zhi zhen	1000
+引用	yin yong	1000
+栈	zhan	1000
+堆	dui	1000
+数据库	shu ju ku	1200
+关系型数据库	guan xi xing shu ju ku	1000
+事务	shi wu	1000
+索引	suo yin	1000
+查询优化	cha xun you hua	1000
+缓存	huan cun	1200
+分布式	fen bu shi	1200
+微服务	wei fu wu	1000
+负载均衡	fu zai jun heng	1000
+容错	rong cuo	1000
+一致性	yi zhi xing	1000
+可用性	ke yong xing	1000
+网络协议	wang luo xie yi	1200
+传输层	chuan shu ceng	1000
+应用层	ying yong ceng	1000
+域名系统	yu ming xi tong	1000
+加密算法	jia mi suan fa	1000
+哈希函数	ha xi han shu	1000
+数字签名	shu zi qian ming	1000
+开源	kai yuan	1000
+版本控制	ban ben kong zhi	1000
+代码仓库	dai ma cang ku	1000
+持续集成	chi xu ji cheng	1000
+持续交付	chi xu jiao fu	1000
+自动化测试	zi dong hua ce shi	1000
+单元测试	dan yuan ce shi	1000
+集成测试	ji cheng ce shi	1000
+接口测试	jie kou ce shi	1000
+应用程序接口	ying yong cheng xu jie kou	1000
+命令行	ming ling hang	1000
+终端	zhong duan	1000
+容器	rong qi	1000
+虚拟化	xu ni hua	1000
+云计算	yun ji suan	1000
+人工智能	ren gong zhi neng	1000
+机器学习	ji qi xue xi	1200
+深度学习	shen du xue xi	1200
+神经网络	shen jing wang luo	1000
+自然语言处理	zi ran yu yan chu li	1000
+大语言模型	da yu yan mo xing	1200
+提示词	ti shi ci	1000
+上下文窗口	shang xia wen chuang kou	1000
+嵌入向量	qian ru xiang liang	1000
+向量数据库	xiang liang shu ju ku	1000
+
+# Nix / NixOS 与声明式系统管理
+声明式配置	shen ming shi pei zhi	1200
+可复现构建	ke fu xian gou jian	1200
+函数式语言	han shu shi yu yan	1000
+纯函数	chun han shu	1000
+不可变性	bu ke bian xing	1000
+包管理器	bao guan li qi	1200
+包集合	bao ji he	1000
+派生包	pai sheng bao	1200
+构建产物	gou jian chan wu	1000
+输入源	shu ru yuan	1000
+锁文件	suo wen jian	1000
+依赖锁定	yi lai suo ding	1000
+覆盖层	fu gai ceng	1200
+模块系统	mo kuai xi tong	1200
+配置求值	pei zhi qiu zhi	1000
+系统配置	xi tong pei zhi	1000
+用户环境	yong hu huan jing	1000
+二进制缓存	er jin zhi huan cun	1000
+缓存替代物	huan cun ti dai wu	1000
+远程构建	yuan cheng gou jian	1000

@@ -1,0 +1,174 @@
+# Public example only. Copy to your PRIVATE manual.yaml before filling credentials.
+# Never commit the completed file or pass it to a Nix path literal.
+mode: rule
+mixed-port: 7892
+allow-lan: false
+bind-address: 127.0.0.1
+ipv6: true
+external-controller: 127.0.0.1:9090
+secret: REPLACE_WITH_LOCAL_MIHOMO_API_SECRET
+find-process-mode: 'off'
+geo-auto-update: false
+log-level: warning
+
+profile:
+  store-selected: true
+  store-fake-ip: true
+
+tun:
+  enable: true
+  stack: gvisor
+  device: Meta
+  auto-route: true
+  auto-detect-interface: true
+  auto-redirect: false
+  strict-route: true
+  inet6-address:
+    - fdfe:dcba:9876::1/126
+  dns-hijack: [any:53, 'tcp://any:53']
+  route-exclude-address: [127.0.0.0/8, '::1/128']
+
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  fake-ip-filter: ['*.lan', '*.local', localhost]
+  default-nameserver: [223.5.5.5, 119.29.29.29]
+  proxy-server-nameserver:
+    - https://dns.alidns.com/dns-query#DIRECT
+    - https://doh.pub/dns-query#DIRECT
+  direct-nameserver:
+    - https://dns.alidns.com/dns-query#DIRECT
+  nameserver:
+    - https://1.1.1.1/dns-query#周边低延迟
+  nameserver-policy:
+    rule-set:cn: [https://dns.alidns.com/dns-query#DIRECT]
+    '+.lan': [system]
+    '+.local': [system]
+
+proxy-providers:
+  main:
+    type: http
+    # Replace the entire /REPLACE_WITH_SUB_STORE_PATH segment with the private
+    # path from /run/secrets/sub-store-path (which already starts with /).
+    url: http://127.0.0.1:3001/REPLACE_WITH_SUB_STORE_PATH/download/collection/main?target=ClashMeta&ignoreFailedRemoteSub=false
+    # Keep this path: it is the existing last-good node cache.
+    path: ./providers/subscription.yaml
+    interval: 3600
+    proxy: DIRECT
+    health-check:
+      enable: true
+      url: &health-url https://www.gstatic.com/generate_204
+      interval: 300
+      lazy: false
+      expected-status: 204
+
+# Native YAML anchors, not a custom template language.
+x-region: &region
+  type: url-test
+  use: [main]
+  url: *health-url
+  interval: 300
+  tolerance: 50
+  lazy: true
+  empty-fallback: REJECT
+
+proxy-groups:
+  - <<: *region
+    name: 周边低延迟
+    filter: '(?i)香港|澳门|澳門|台湾|台灣|日本|东京|大阪|韩国|韓國|首尔|新加坡|狮城|马来西亚|泰国|越南|菲律宾|印尼|Hong.?Kong|Macau|Macao|Taiwan|Japan|Korea|Singapore|Malaysia|Thailand|Vietnam|Philippines|Indonesia|\b(HK|MO|TW|JP|KR|SG|MY|TH|VN|PH|ID)\b|🇭🇰|🇲🇴|🇹🇼|🇯🇵|🇰🇷|🇸🇬|🇲🇾|🇹🇭|🇻🇳|🇵🇭|🇮🇩'
+    exclude-filter: '(?i)欧洲|歐洲|美国|美國|Europe|United.?States|\b(EU|US|USA)\b|🇺🇸'
+  - <<: *region
+    name: 国内节点
+    filter: '(?i)中国|中國|大陆|大陸|回国|回國|北京|上海|广州|深圳|杭州|南京|武汉|成都|重庆|西安|China|Mainland|\bCN\b|🇨🇳'
+    exclude-filter: '(?i)香港|澳门|澳門|台湾|台灣|日本|韩国|新加坡|欧洲|美国|Hong.?Kong|Macau|Macao|Taiwan|Japan|Korea|Singapore|Europe|United.?States|\b(HK|MO|TW|JP|KR|SG|EU|US|USA)\b|🇭🇰|🇲🇴|🇹🇼|🇯🇵|🇰🇷|🇸🇬|🇺🇸'
+  - <<: *region
+    name: 欧洲节点
+    filter: '(?i)欧洲|歐洲|英国|英國|德国|德國|法国|法國|荷兰|荷蘭|瑞士|瑞典|挪威|芬兰|意大利|西班牙|波兰|奥地利|爱尔兰|比利时|丹麦|葡萄牙|捷克|希腊|匈牙利|罗马尼亚|冰岛|卢森堡|保加利亚|伦敦|法兰克福|巴黎|阿姆斯特丹|Europe|United.?Kingdom|Britain|Germany|France|Netherlands|Switzerland|Sweden|Norway|Finland|Italy|Spain|Poland|Austria|Ireland|Belgium|Denmark|Portugal|Czech|Greece|Hungary|Romania|Iceland|Luxembourg|Bulgaria|London|Frankfurt|Paris|Amsterdam|\b(EU|GB|UK|DE|FR|NL|CH|SE|NO|FI|IT|ES|PL|AT|IE|BE|DK|PT|CZ|GR|HU|RO|IS|LU|BG)\b|🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇨🇭|🇸🇪|🇳🇴|🇫🇮|🇮🇹|🇪🇸|🇵🇱|🇦🇹|🇮🇪|🇧🇪|🇩🇰|🇵🇹|🇨🇿'
+  - <<: *region
+    name: 美国节点
+    filter: '(?i)美国|美國|洛杉矶|圣何塞|西雅图|纽约|芝加哥|达拉斯|United.?States|Los.?Angeles|San.?Jose|Seattle|New.?York|Chicago|Dallas|\b(US|USA)\b|🇺🇸'
+  - name: 直连
+    type: select
+    proxies: [DIRECT]
+
+# These files are pinned by Nix and exposed at a stable path. No custom updater,
+# Bundle extraction, dynamic-rule cache repair or rule publication service.
+x-file-rule: &file-rule
+  type: file
+  behavior: domain
+  format: mrs
+
+rule-providers:
+  private:
+    <<: *file-rule
+    path: /etc/mihomo/rules/private.mrs
+  cn:
+    <<: *file-rule
+    path: /etc/mihomo/rules/cn.mrs
+  cn-ip:
+    <<: *file-rule
+    behavior: ipcidr
+    path: /etc/mihomo/rules/cn-ip.mrs
+  openai:
+    <<: *file-rule
+    path: /etc/mihomo/rules/openai.mrs
+  anthropic:
+    <<: *file-rule
+    path: /etc/mihomo/rules/anthropic.mrs
+  google-gemini:
+    <<: *file-rule
+    path: /etc/mihomo/rules/google-gemini.mrs
+  github:
+    <<: *file-rule
+    path: /etc/mihomo/rules/github.mrs
+  youtube:
+    <<: *file-rule
+    path: /etc/mihomo/rules/youtube.mrs
+  netflix:
+    <<: *file-rule
+    path: /etc/mihomo/rules/netflix.mrs
+  spotify:
+    <<: *file-rule
+    path: /etc/mihomo/rules/spotify.mrs
+  steam-cn:
+    <<: *file-rule
+    path: /etc/mihomo/rules/steam@cn.mrs
+  games:
+    <<: *file-rule
+    path: /etc/mihomo/rules/category-games.mrs
+
+rules:
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR6,::1/128,DIRECT,no-resolve
+  - RULE-SET,private,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT,no-resolve
+  - IP-CIDR,172.16.0.0/12,DIRECT,no-resolve
+  - IP-CIDR,192.168.0.0/16,DIRECT,no-resolve
+  - IP-CIDR6,fc00::/7,DIRECT,no-resolve
+  - IP-CIDR6,fe80::/10,DIRECT,no-resolve
+  # Add your own rules here, above the community rules and final MATCH.
+  - RULE-SET,openai,周边低延迟
+  - RULE-SET,anthropic,周边低延迟
+  - RULE-SET,google-gemini,周边低延迟
+  - RULE-SET,github,周边低延迟
+  - DOMAIN-SUFFIX,nixos.org,周边低延迟
+  - DOMAIN-SUFFIX,nixos.wiki,周边低延迟
+  - DOMAIN-SUFFIX,githubusercontent.com,周边低延迟
+  - DOMAIN-SUFFIX,crates.io,周边低延迟
+  - DOMAIN-SUFFIX,rust-lang.org,周边低延迟
+  - DOMAIN-SUFFIX,pypi.org,周边低延迟
+  - DOMAIN-SUFFIX,pythonhosted.org,周边低延迟
+  - DOMAIN-SUFFIX,huggingface.co,周边低延迟
+  - DOMAIN-SUFFIX,mirror.nju.edu.cn,直连
+  - DOMAIN-SUFFIX,mirror.sjtu.edu.cn,直连
+  - RULE-SET,youtube,周边低延迟
+  - RULE-SET,netflix,周边低延迟
+  - RULE-SET,spotify,周边低延迟
+  - RULE-SET,steam-cn,直连
+  - RULE-SET,games,直连
+  - RULE-SET,cn,直连
+  - RULE-SET,cn-ip,直连,no-resolve
+  - MATCH,周边低延迟

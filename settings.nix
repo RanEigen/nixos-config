@@ -1,0 +1,64 @@
+{
+  user = # 用户身份与用户级状态基线。
+    rec {
+      userName = "ran";
+      homeDirectory = "/home/${userName}";
+      homeManagerStateVersion = "24.05";
+      gitUserName = "RanEigen";
+      gitEmail = "153046887+RanEigen@users.noreply.github.com";
+    };
+  nix.nixpkgsConfig.allowUnfree = true;
+  preferences = {
+    locale = {
+      defaultLocale = "zh_CN.UTF-8";
+      supportedLocales = [
+        "zh_CN.UTF-8/UTF-8"
+        "en_US.UTF-8/UTF-8"
+        "C.UTF-8/UTF-8"
+      ];
+      language = "zh_CN:en";
+      ctypeLocale = "en_US.UTF-8";
+      timeZone = "Asia/Shanghai";
+    };
+    # 用户全局所在地（日出日落计算），与主机硬件无关。
+    sunLocation = {
+      latitude = 36.5;
+      longitude = 128.0;
+    };
+    fonts = {
+      terminal = "Maple Mono NF CN";
+      interface = "LXGW Neo XiHei";
+      screenshot = "LXGW Neo XiHei";
+    };
+    desktop = {
+      iconTheme = "Papirus-Dark";
+      cursorSize = 30;
+    };
+    catppuccin = rec {
+      flavor = "mocha";
+      accent = "mauve";
+      palette = {
+        text = "#cdd6f4";
+        crust = "#11111b";
+        subtext0 = "#a6adc8";
+        mauve = "#cba6f7";
+        red = "#f38ba8";
+        teal = "#94e2d5";
+        sapphire = "#74c7ec";
+        blue = "#89b4fa";
+        green = "#a6e3a1";
+        pink = "#f5c2e7";
+        peach = "#fab387";
+        yellow = "#f9e2af";
+        overlay1 = "#8087a2";
+        surface0 = "#313244";
+        surface2 = "#585b70";
+        shadow = "#000000B3";
+      };
+      names = {
+        fcitx5 = "catppuccin-${flavor}-${accent}";
+        gtk = "catppuccin-${flavor}-${accent}-standard";
+      };
+    };
+  };
+}

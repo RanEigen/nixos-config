@@ -1,0 +1,20 @@
+# vim 交换文件
+*.swp
+*.swo
+
+# nix
+result
+/result
+
+# opencode 内部状态
+.omo/
+.sisyphus/
+
+# direnv 缓存（use flake 生成，勿提交）
+.direnv/
+
+# 虚拟机磁盘镜像（勿提交）
+*.qcow2
+
+# 本地媒体保留在原位置，不进入 flake 源
+/assets/nixos-wallpaper/
