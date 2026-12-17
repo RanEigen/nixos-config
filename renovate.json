@@ -13,5 +13,7 @@
   },
   "automerge": false,
   "prConcurrentLimit": 3,
-  "dependencyDashboard": true
+  "dependencyDashboard": {
+    "enabled": true
+  }
 }
