@@ -43,11 +43,15 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
 
+      - name: Read Nix version
+        id: nix-version
+        run: echo "version=$(nix --version | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+
       - name: Nix cache
         uses: nix-community/cache-nix-action@v7
         with:
-          primary-key: nix-${{ runner.os }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-
+          primary-key: nix-${{ runner.os }}-${{ steps.nix-version.outputs.version }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-${{ steps.nix-version.outputs.version }}-
 
       - name: Check formatting
         run: nix fmt -- --fail-on-change
