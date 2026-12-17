@@ -45,7 +45,7 @@ jobs:
 
       - name: Read Nix version
         id: nix-version
-        run: echo "version=$(nix --version | awk '{print $3}')" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(nix --version | awk '{print $NF}')" >> "$GITHUB_OUTPUT"
 
       - name: Nix cache
         uses: nix-community/cache-nix-action@v7
