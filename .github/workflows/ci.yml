@@ -42,6 +42,10 @@ jobs:
 
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          # cache-nix-action's DB merger does not support Determinate's extra column.
+          # https://github.com/nix-community/cache-nix-action/issues/372
+          determinate: false
 
       - name: Read Nix version
         id: nix-version
@@ -50,8 +54,8 @@ jobs:
       - name: Nix cache
         uses: nix-community/cache-nix-action@v7
         with:
-          primary-key: nix-${{ runner.os }}-${{ steps.nix-version.outputs.version }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
-          restore-prefixes-first-match: nix-${{ runner.os }}-${{ steps.nix-version.outputs.version }}-
+          primary-key: nix-upstream-${{ runner.os }}-${{ steps.nix-version.outputs.version }}-${{ hashFiles('**/*.nix', '**/flake.lock') }}
+          restore-prefixes-first-match: nix-upstream-${{ runner.os }}-${{ steps.nix-version.outputs.version }}-
 
       - name: Check formatting
         run: nix fmt -- --fail-on-change
