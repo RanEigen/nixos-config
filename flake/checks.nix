@@ -121,10 +121,11 @@ in
   '';
   # 实际部署到隔离目录，避免只构建 HM 却漏检无效方案补丁和词库。
   rime-config =
-    pkgs.runCommand "rime-config-check"
+    pkgs.runCommandCC "rime-config-check"
       {
         nativeBuildInputs = [
           pkgs.librime
+          pkgs.pkg-config
           (pkgs.python3.withPackages (p: [ p.pyyaml ]))
         ];
       }
@@ -136,7 +137,13 @@ in
               lib.mapAttrsToList
                 (
                   name: file:
-                  "ln -s ${lib.escapeShellArg "${file.source}"} user/${lib.escapeShellArg (lib.removePrefix "fcitx5/rime/" name)}"
+                  let
+                    relative = lib.removePrefix "fcitx5/rime/" name;
+                  in
+                  ''
+                    mkdir -p ${lib.escapeShellArg "user/${builtins.dirOf relative}"}
+                    ln -s ${lib.escapeShellArg "${file.source}"} ${lib.escapeShellArg "user/${relative}"}
+                  ''
                 )
                 (
                   lib.filterAttrs (
@@ -145,7 +152,15 @@ in
                 )
             )}
              rime_deployer --build "$PWD/user" ${rimeSharedData}/share/rime-data "$PWD/user/build" > deploy.log 2>&1 || { cat deploy.log; exit 1; }
-             python ${../scripts/check-rime.py} "$PWD/user" ${rimeSharedData}/share/rime-data
+              python ${../scripts/check-rime.py} "$PWD/user" ${rimeSharedData}/share/rime-data
+              $CC -Wall -Wextra -Werror ${../scripts/check-rime-runtime.c} \
+                $(pkg-config --cflags --libs rime) -o rime-runtime
+              ./rime-runtime ${rimeSharedData}/share/rime-data "$PWD/user" > runtime.log 2>&1 || { cat runtime.log; exit 1; }
+              cat runtime.log
+              if grep -Ei 'warning|error' runtime.log; then
+                echo "Rime runtime warnings or errors block acceptance" >&2
+                exit 1
+              fi
             touch "$out"
       '';
   # 使用所装合成器校验主配置和主机 include；不读取宿主机 ~/.config。

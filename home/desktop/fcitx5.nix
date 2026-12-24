@@ -3,9 +3,26 @@
 
 let
   wanxiangGrammar = pkgs.fetchurl {
-    url = "https://github.com/amzxyz/RIME-LMDG/releases/download/LTS/wanxiang-lts-zh-hans.gram";
-    hash = "sha256-j68GaYigD90x4NgPIx4LjbjqePNBKzIUxwD9PrtTrw4=";
+    name = "wanxiang-lts-zh-hans.gram";
+    # Asset IDs pin content; the LTS tag itself is mutable. Updated by the root script.
+    url = "https://api.github.com/repos/amzxyz/rime-wanxiang-data/releases/assets/920606382";
+    curlOptsList = [
+      "-H"
+      "Accept: application/octet-stream"
+    ];
+    hash = "sha256-9SQpnjQneIPzYGjsLNA2uskdFmVsOfZieckUCKoKdCs=";
   };
+  # OpenCC 1.4 requires an explicit group policy; upstream Emoji JSON omits it.
+  # Preserve its existing short-circuit behavior. Remove when upstream supplies the field.
+  emojiOpenCC = pkgs.runCommand "rime-emoji-opencc.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+    jq --arg root "${pkgs.rime-ice}/share/rime-data/opencc/" '
+      walk(if type == "object" then
+        (if .type? == "group" then .match_policy //= "short_circuit" else . end)
+        | (if .file? and (.file | startswith("/") | not) then
+            .file = $root + .file else . end)
+      else . end)' \
+      ${pkgs.rime-ice}/share/rime-data/opencc/emoji.json > "$out"
+  '';
 in
 {
   xdg = {
@@ -131,6 +148,7 @@ in
     };
     dataFile = {
       "fcitx5/rime/wanxiang-lts-zh-hans.gram".source = wanxiangGrammar;
+      "fcitx5/rime/opencc/emoji.json".source = emojiOpenCC;
       "fcitx5/rime/rime_ice.extended.dict.yaml".source = ./rime/rime_ice.extended.dict.yaml;
       "fcitx5/rime/nixos_math.dict.yaml".source = ./rime/nixos_math.dict.yaml;
       "fcitx5/rime/nixos_computer.dict.yaml".source = ./rime/nixos_computer.dict.yaml;
