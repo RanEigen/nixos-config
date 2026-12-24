@@ -5,8 +5,7 @@ let
   wanxiangGrammar = pkgs.fetchurl {
     name = "wanxiang-lts-zh-hans.gram";
     # Asset IDs pin content; the LTS tag itself is mutable. Updated by the root script.
-    # TEST ONLY: deliberately stale fixture; never build or merge this branch.
-    url = "https://api.github.com/repos/amzxyz/rime-wanxiang-data/releases/assets/0";
+    url = "https://api.github.com/repos/amzxyz/rime-wanxiang-data/releases/assets/920606382";
     curlOptsList = [
       "-H"
       "Accept: application/octet-stream"
