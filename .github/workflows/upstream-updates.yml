@@ -1,39 +1,53 @@
-name: Upstream update check
+name: "[TEST ONLY] Rime update proposal acceptance"
 
+# Registered workflow path used only on this disposable branch; main is unchanged.
 on:
-  schedule:
-    - cron: "23 3 * * 1"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: rime-model-update-validation-20261224
+  cancel-in-progress: false
 
 jobs:
-  check-pinned-assets:
+  propose:
+    if: github.repository == 'RanEigen/nixos-config' && github.ref == 'refs/heads/validation/rime-workflow-20261224'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Check pinned upstream versions and hashes
+      - uses: actions/checkout@v7
+      - name: Read published asset metadata
+        id: model
         env:
           GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/update-rime-model.py
+      - name: Open candidate PR for local verification
+        if: steps.model.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSET_ID: ${{ steps.model.outputs.asset_id }}
         run: |
           set -euo pipefail
-          {
-            echo "## Upstream assets to review"
-            echo
-            echo "Compare these upstream values with the pins in the repository. This check never edits configuration."
-            echo
-            echo "### VS Code extensions"
-            for extension in supabase/postgrestools pablodegroot/glsl-intellisense; do
-              version=$(curl -fsSL "https://open-vsx.org/api/$extension/latest" | jq -r '.version')
-              echo "- $extension latest version: \`$version\`"
-            done
-            echo
-            echo "### Mihomo rules"
-            revision=$(curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" \
-              'https://api.github.com/repos/MetaCubeX/meta-rules-dat/commits?per_page=1' | jq -r '.[0].sha')
-            echo "- Latest revision: \`$revision\`"
-            echo "- [Pinned rule sources](https://github.com/MetaCubeX/meta-rules-dat)"
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          branch="validation/rime-candidate-$ASSET_ID-20261224"
+          existing=$(gh pr list --state all --head "$branch" --json number --jq '.[0].number // empty')
+          if [[ -n "$existing" ]]; then
+            echo "Candidate already exists as PR #$existing; leaving it for manual verification."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add -- home/desktop/fcitx5.nix
+          git commit -m "Update Rime grammar asset to $ASSET_ID"
+          git push origin "$branch"
+          gh pr create --base validation/rime-workflow-20261224 --head "$branch" --draft \
+            --title "[TEST ONLY] Update Rime model asset to $ASSET_ID" \
+            --body "Disposable end-to-end acceptance of the Rime proposal job.
+
+          Metadata was fetched from the real release API. This PR must never be merged.
+          Its base is a disposable validation branch, not main.
+          No full-model download, approval, auto-merge, or deployment is performed."
