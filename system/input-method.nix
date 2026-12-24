@@ -17,15 +17,17 @@
       qt6Packages.fcitx5-chinese-addons
     ];
   };
-  # fcitx5-diagnose 检查 XIM 注册及 XWayland 窗口激活需要 xprop。
-  environment.systemPackages = [ pkgs.xprop ];
-  environment.sessionVariables = {
-    QT_IM_MODULES = "wayland;fcitx";
-    QT_IM_MODULE = "fcitx";
-    XMODIFIERS = "@im=fcitx";
-    SDL_IM_MODULE = "fcitx";
-    GLFW_IM_MODULE = "ibus"; # kitty 使用 fcitx5 的 ibus 兼容接口。
+  environment = {
+    # fcitx5-diagnose 检查 XIM 注册及 XWayland 窗口激活需要 xprop。
+    systemPackages = [ pkgs.xprop ];
+    sessionVariables = {
+      QT_IM_MODULES = "wayland;fcitx";
+      QT_IM_MODULE = "fcitx";
+      XMODIFIERS = "@im=fcitx";
+      SDL_IM_MODULE = "fcitx";
+      GLFW_IM_MODULE = "ibus"; # kitty 使用 fcitx5 的 ibus 兼容接口。
+    };
+    # GTK3/4 使用 text-input-v3，覆盖上游自动注入。
+    variables.GTK_IM_MODULE = lib.mkForce "";
   };
-  # GTK3/4 使用 text-input-v3，覆盖上游自动注入。
-  environment.variables.GTK_IM_MODULE = lib.mkForce "";
 }
