@@ -5,6 +5,7 @@
   ...
 }:
 {
+  environment.variables.NIXPKGS_ALLOW_UNFREE = "1";
   imports = [
     inputs.home-manager.nixosModules.home-manager
     ./networking.nix

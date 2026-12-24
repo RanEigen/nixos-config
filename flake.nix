@@ -2,9 +2,9 @@
   description = "NixOS 配置";
 
   inputs = {
-    # 27.05pre：主包集和 Home Manager 同步跟踪开发分支。
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # Keep Nyx's package set for its binary cache; reuse our HM module source.
+    # 系统固定在 26.11 稳定分支；具体提交由 flake.lock 固定。
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+    # Nyx 使用同一份 Home Manager 模块。
     chaotic = {
       url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
       inputs.home-manager.follows = "home-manager";
@@ -19,8 +19,8 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixvim = {
-      # 主线与系统 27.05pre 对齐，共享主包集。
-      url = "github:nix-community/nixvim";
+      # 与系统 26.11 对齐，共享主包集。
+      url = "github:nix-community/nixvim/nixos-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
     };
@@ -49,7 +49,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     home-manager = {
-      url = "github:nix-community/home-manager";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nix-index-database = {
