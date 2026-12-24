@@ -16,8 +16,9 @@ let
 
     general = {
       # environment 由合成器同步至 systemd user manager。
-      # Noctalia 和 wlsunset 由 graphical-session.target 启动，不重复 autostart。
-      autostart = [ "fcitx5" ]; # 输入法
+      # Noctalia/wlsunset 由用户服务启动；Fcitx 由系统模块的 XDG autostart 启动。
+      # 不能再启动第二个 Fcitx，否则会争抢 D-Bus 名称。
+      autostart = [ ];
       show_cheatsheet = true;
     };
 

@@ -29,3 +29,38 @@ python3 scripts/update-rime-model.py
 ```
 
 更新 PR 必须在本地完成模型下载／哈希校验、Rime 部署与输入转换测试和受影响配置的构建后，才能人工合并。若上游删除旧资产，固定 ID 也会返回 404；更新任务会提出新候选，不会静默接受不同内容。GitHub Actions 只获得创建候选 PR 所需权限，工作流不请求自动审批或合并。
+
+## Fcitx5 排障与备用检查
+
+Fcitx 由系统模块安装的 XDG 自动启动项启动，Umbriel 不再重复启动。
+中英切换键在 Fcitx 配置中写作 `Control+space`（不是 `Ctrl+space`），
+左 Shift 保留临时切换；单一分组不重复绑定分组切换键。
+`fcitx5-config` check 使用 Fcitx 自身解析器核对实际生成配置，并反向测试错误键名、
+未知选项及冲突分组快捷键。系统、Qt5/Qt6 和 GTK 前端由原生模块管理，不手工替换 WPS 的定制 Qt 插件。
+Rime 的共享数据优先使用雾凇，通用数据只作补充；部署及转换检查直接使用实际安装的
+Fcitx-Rime 数据目录，避免测试目录与运行环境的同名双拼方案优先级不同。
+
+在图形会话终端运行：
+
+```bash
+fcitx5-diagnose > "$HOME/fcitx5-diagnose.log" 2>&1
+fcitx5-remote --check
+fcitx5-remote -n
+fcitx5-remote -m rime
+busctl --user call org.fcitx.Fcitx5 /controller org.fcitx.Fcitx.Controller1 DebugInfo
+QT_QPA_PLATFORM=xcb QT_IM_MODULE=fcitx fcitx5-qt5-immodule-probing
+xprop -root XIM_SERVERS _NET_ACTIVE_WINDOW
+```
+
+日志包含进程、路径和系统信息，公开前须脱敏。诊断脚本的 `/usr/lib` 搜索不能完整识别
+Nix Store 中的模块，且不会自动测试所有插件；不能把“找不到 Qt4/Qt5/Qt6 模块”
+直接当作缺包，也不能把已退出的 `fcitx5-remote` 进程当作多个输入法守护进程。
+应结合 probing 结果、实际进程的插件映射和 D-Bus 运行状态判断。
+GTK3/4 当前有意优先使用原生 Wayland 输入协议，不因脚本提示而全局改成 XIM。
+
+WPS 正文间歇性只能输入英文的问题尚未解决：复现时出现焦点反复切出、
+无 `ProcessKeyEvent`，且 X11 激活窗口为 `0x0`，与
+[Umbriel 上游 #1155](https://github.com/noctalia-dev/umbriel/issues/1155) 相符。
+必须在 **WPS 正文仍保持焦点时** 检查激活状态；切回原生 Wayland 终端后读到
+`0x0` 本身不能证明故障。清除 Wayland 环境变量的试验未通过，未保留该改动。
+不要以重启输入法、一次输入成功或配置解析通过代替反复切窗后的实际输入验收。

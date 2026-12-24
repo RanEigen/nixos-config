@@ -65,13 +65,17 @@ in
           EnumerateForwardKeys=
           # 向后切换输入法
           EnumerateBackwardKeys=
+          # 仅有 Default 分组，不复用中英切换键，也不占用启动器的 Super+Space。
+          EnumerateGroupForwardKeys=
+          EnumerateGroupBackwardKeys=
           # 轮换输入法时跳过第一个输入法
           EnumerateSkipFirst=False
           # 触发修饰键快捷键的时限 (毫秒)
           ModifierOnlyKeyTimeout=250
 
           [Hotkey/TriggerKeys]
-          0=Ctrl+space
+          # Fcitx 使用 Control；Ctrl 会静默解析为空键。
+          0=Control+space
           1=Shift+space
           2=Zenkaku_Hankaku
           3=Hangul
@@ -84,13 +88,6 @@ in
 
           [Hotkey/AltTriggerKeys]
           0=Shift_L
-
-          [Hotkey/EnumerateGroupForwardKeys]
-          0=Ctrl+space
-          1=Shift+space
-
-          [Hotkey/EnumerateGroupBackwardKeys]
-          0=Shift+Ctrl+space
 
           [Hotkey/PrevPage]
           0=Up
