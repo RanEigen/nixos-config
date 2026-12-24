@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Verify deployed Rime schemas and the extension dictionary's source tables."""
+import json
 import re
 import sys
 from pathlib import Path
@@ -41,4 +42,6 @@ for schema in ("rime_ice", "double_pinyin_flypy"):
 
 assert (user / "build/rime_ice.extended.table.bin").stat().st_size > 0
 assert (user / "wanxiang-lts-zh-hans.gram").stat().st_size > 0
+emoji = json.loads((user / "opencc/emoji.json").read_text())
+assert emoji["conversion_chain"][0]["dict"]["match_policy"] == "short_circuit"
 print("Deployed Rime schemas, base/extension dictionaries, learning and grammar settings verified.")

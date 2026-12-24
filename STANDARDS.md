@@ -8,6 +8,10 @@
 
 本地验证使用 `--option abort-on-warn true` 将 Nix 求值警告视为错误。定位时追加 `--show-trace --option eval-cache false`。其他工具的警告仍需检查原始输出。GitHub 不自动执行构建测试；保留本地 Flake checks 和下文的验证流程。
 
+## 合并到主分支的门槛
+
+只有完善且可运行的修改才允许合并：目标提交必须通过本地源码检查、实际构建和受影响关键功能的运行验收，并在 PR 中记录命令与结果。仅求值通过、命中旧缓存、关闭 CI 或生成更新 PR 都不算验收完成。有未解决错误、警告、依赖缺失或关键功能未验证时，保持 PR 未合并。仓库禁止自动合并，必须由维护者明确确认当前提交可合并。
+
 ## 依赖方向
 
 `flake.nix` 读取 `settings.nix` 和各机的 `hosts/<name>/host.nix`，通过原生 `nixosSystem` 声明主机。每台机器的 `default.nix` 显式选择系统模块、硬件和用户应用。系统模块可通过 Home Manager 接入配套用户功能。
