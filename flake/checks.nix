@@ -170,6 +170,20 @@ in
         cmp ${rimeSharedData}/share/rime-data/double_pinyin_flypy.schema.yaml ${pkgs.rime-ice}/share/rime-data/double_pinyin_flypy.schema.yaml
         grep -q '^Exec=${fcitxPackage}/bin/fcitx5' ${fcitxPackage}/etc/xdg/autostart/org.fcitx.Fcitx5.desktop
         grep -q '^Exec=${fcitxPackage}/bin/fcitx5' ${fcitxPackage}/share/dbus-1/services/org.fcitx.Fcitx5.service
+        mkdir -p sync-test/device
+        printf 'snapshot\n' > sync-test/device/default.custom.yaml
+        printf 'dictionary\n' > sync-test/device/rime_ice.userdb.txt
+        printf 'immutable source\n' > source.yaml
+        chmod 444 sync-test/device/default.custom.yaml sync-test/device/rime_ice.userdb.txt source.yaml
+        ln -s "$PWD/source.yaml" sync-test/device/linked.yaml
+        bash ${../scripts/prepare-rime-sync.sh} "$PWD/sync-test"
+        test -w sync-test/device/default.custom.yaml
+        test ! -w sync-test/device/rime_ice.userdb.txt
+        test ! -w source.yaml
+        test -L sync-test/device/linked.yaml
+        bash ${../scripts/prepare-rime-sync.sh} "$PWD/sync-test"
+        bash ${../scripts/prepare-rime-sync.sh} "$PWD/not-created"
+        test ! -e not-created
         echo "Fcitx frontends, Qt plugins and addon-aware startup entries verified"
         touch "$out"
       '';

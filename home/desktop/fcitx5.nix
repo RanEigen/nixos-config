@@ -1,5 +1,11 @@
 # Fcitx5 / Rime 用户配置；系统接线见 system/input-method.nix。
-{ pkgs, userConfig, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  userConfig,
+  ...
+}:
 
 let
   wanxiangGrammar = pkgs.fetchurl {
@@ -25,6 +31,17 @@ let
   '';
 in
 {
+  # 仅修复已有同步副本的可写性；不碰受 HM 管理的源文件、符号链接或用户词库。
+  home.activation.prepareRimeSync = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ${pkgs.coreutils}/bin/env PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.findutils
+      ]
+    } \
+      ${pkgs.bash}/bin/bash ${../../scripts/prepare-rime-sync.sh} \
+      ${lib.escapeShellArg "${config.xdg.dataHome}/fcitx5/rime/sync"}
+  '';
   xdg = {
     configFile = {
       # 用户配置优先于 /etc/xdg，必须显式引用同一主题名。
