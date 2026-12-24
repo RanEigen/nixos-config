@@ -6,7 +6,7 @@
 
 每次修改或升级依赖时，发现任何警告都必须立即定位来源、修复并重跑原命令。求值、构建、静态检查和运行时验收中的警告均阻止交付。禁止通过过滤日志、关闭检查或禁用功能消除警告。上游问题暂时无法修复时，记录触发命令、来源和阻塞原因，明确标为未解决。
 
-本地和 CI 使用 `--option abort-on-warn true` 将 Nix 求值警告视为错误。定位时追加 `--show-trace --option eval-cache false`。其他工具的警告仍需检查原始输出。
+本地验证使用 `--option abort-on-warn true` 将 Nix 求值警告视为错误。定位时追加 `--show-trace --option eval-cache false`。其他工具的警告仍需检查原始输出。GitHub 不自动执行构建测试；保留本地 Flake checks 和下文的验证流程。
 
 ## 依赖方向
 
