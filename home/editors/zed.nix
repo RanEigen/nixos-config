@@ -215,6 +215,9 @@ in
     ];
     userSettings = {
       load_direnv = "shell_hook";
+      # HLS inferred signatures use Code Lens, not inlay hints.
+      # Zed 1.30 exposes this as an editor-wide setting only.
+      code_lens = "on";
       # nix develop 的 SHELL 可能是不含交互功能的 Bash；不要拿它渲染 Starship。
       # 非登录 Fish 保留工作区环境，项目工具仍从 PATH 解析。
       terminal.shell.with_arguments = {

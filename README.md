@@ -20,7 +20,11 @@
 
 ## Zed 项目环境与内置终端
 
-项目使用自己的 Flake 和锁文件，从项目目录执行 `nix develop --command zeditor .`。
+项目使用自己的 Flake 和锁文件。需要在同一个已运行的 Zed 实例中打开不同环境的项目时，
+由项目自行创建内容为 `use flake` 的 `.envrc`，审查后在项目目录运行 `direnv allow`，
+再打开 Zed。模板仍只复制 `flake.nix`，不会自动创建或授权 `.envrc`。
+`nix develop --command zeditor .` 可用于全新 Zed 进程，但已有实例复用新窗口时不能
+据此认定进程环境已隔离；使用项目 direnv，或原生 `--user-data-dir` 独立实例。
 Zed 内置终端固定使用非登录的交互式 Fish，不采用 `nix develop` 可能导出的
 非交互 Bash；后者不能正确渲染 Starship 的 Bash 提示符转义符。
 `zed-terminal` check 使用真实 PTY 验证生成的 shell 配置、Starship 渲染和项目 PATH 优先级。
@@ -30,6 +34,16 @@ direnv 状态，否则新终端的 hook 可能把项目 PATH 恢复成旧环境�
 正常交互终端切换目录时让 direnv 自行完成卸载；不要全局禁用 direnv 或硬编码项目解释器。
 可在 Zed 内置终端用 `status fish-path`、`command -v python` 和 `python --version`
 核对实际 shell 及项目解释器。CLI 测试通过不代替断点、预览和窗口交互的 GUI 验收。
+
+### Haskell 类型信息与交互查询
+
+HLS 的未标注顶层函数签名通过 Code Lens 显示；仅打开 inlay hints 不会显示这些签名。
+本配置启用 `code_lens = "on"`；Zed 1.30.2 只支持全局开关，其他语言的 Code Lens 也会显示。
+有效代码中的签名可点击插入。语法错误可能阻止整个模块的类型推断，应先处理诊断。
+
+交互查询使用 `Haskell: Cabal REPL`（项目组件）或 `Haskell: GHCi current file (standalone)`，
+在终端执行 `:type 表达式`、`:info 名称`；修改后用 `:reload` 重新加载。
+这是 GHCi 交互，不等同于编辑器内联求值。模块无法编译时，其定义可能无法加载进 REPL。
 
 ## Rime 模型更新
 
