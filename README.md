@@ -94,3 +94,21 @@ WPS 正文间歇性只能输入英文的问题尚未解决：复现时出现焦�
 必须在 **WPS 正文仍保持焦点时** 检查激活状态；切回原生 Wayland 终端后读到
 `0x0` 本身不能证明故障。清除 Wayland 环境变量的试验未通过，未保留该改动。
 不要以重启输入法、一次输入成功或配置解析通过代替反复切窗后的实际输入验收。
+
+## 构建与测试告警的处理边界
+
+只修复本配置仓库的接线、包组合与测试环境，不修改业务项目或上游项目源码。
+TLP 的安装目标限定为自身及已启用的 RDW 手册，PD 手册由 `tlp-pd` 提供；
+`package-documentation` check 使用禁止路径冲突的隔离环境验证手册归属及完整性。
+代理 VM 的配置使用 nixpkgs 原生 `rebuildImage` 接入模块证书并强制验签，
+提供监管数据库，并为非特权构建显式选择 virtiofsd 的 O_PATH 后端；
+这些设置仅作用于测试 VM，不切换宿主内核，也不关闭共享目录或验签功能。
+
+以下上游告警仍未解决，不因缓存命中而视作消失，也不在本仓库添加源码补丁：
+
+- `fcitx5-rime` 5.1.16 的 `CMakeLists.txt` 声明旧版本兼容，以及 nixpkgs 通用构建 hook 传入未使用参数。
+- `gawk` 5.4.1 的 `gawknotes.texi` 缺少 Info 目录元数据；构建系统包环境时 `install-info` 会报告缺少入口。
+
+复核时分别查看 Fcitx-Rime 派生的完整构建日志，以及
+`nix build .#nixosConfigurations.omen.config.system.build.toplevel --no-link --print-build-logs` 的原始输出。
+按照本仓库零告警标准，上述未解决项仍阻止合并；Umbriel/WPS 的已知焦点问题按维护者要求等待上游，不作本地改动。
