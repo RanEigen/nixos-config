@@ -63,6 +63,20 @@ let
 in
 {
   inherit treefmt;
+  zed-terminal =
+    pkgs.runCommand "zed-terminal-check"
+      {
+        nativeBuildInputs = [
+          pkgs.python3
+          pkgs.starship
+        ];
+      }
+      ''
+        python ${../scripts/check-zed-terminal.py} \
+          ${pkgs.writeText "zed-user-settings.json" (builtins.toJSON homeManagerUserConfiguration.programs.zed-editor.userSettings)} \
+            ${pkgs.runtimeShell}
+          touch "$out"
+      '';
   pre-commit = inputs.git-hooks.lib.${system}.run {
     src = inputs.self;
     excludes = [ ".*hardware-configuration\\.nix$" ];

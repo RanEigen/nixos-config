@@ -18,6 +18,19 @@
 
 只有本地检查、实际构建和关键功能运行验收均完成的提交才可合并，不能用关闭 CI 或旧缓存代替验证；具体要求见[合并门槛](STANDARDS.md#合并到主分支的门槛)。仓库不自动合并 PR。
 
+## Zed 项目环境与内置终端
+
+项目使用自己的 Flake 和锁文件，从项目目录执行 `nix develop --command zeditor .`。
+Zed 内置终端固定使用非登录的交互式 Fish，不采用 `nix develop` 可能导出的
+非交互 Bash；后者不能正确渲染 Starship 的 Bash 提示符转义符。
+`zed-terminal` check 使用真实 PTY 验证生成的 shell 配置、Starship 渲染和项目 PATH 优先级。
+
+如果从已经加载其他目录 direnv 的自动化进程启动验收，必须先卸载或清理那个父目录的
+direnv 状态，否则新终端的 hook 可能把项目 PATH 恢复成旧环境。
+正常交互终端切换目录时让 direnv 自行完成卸载；不要全局禁用 direnv 或硬编码项目解释器。
+可在 Zed 内置终端用 `status fish-path`、`command -v python` 和 `python --version`
+核对实际 shell 及项目解释器。CLI 测试通过不代替断点、预览和窗口交互的 GUI 验收。
+
 ## Rime 模型更新
 
 模型按 GitHub 发布资产 ID 和 SHA-256 固定，而不是直接下载可变的 `LTS` 文件名。每天的轻量更新任务仅读取官方发布元数据，并在资产变化时自动创建更新 PR；不会下载大模型、执行 CI、审批或合并 PR。手动检查或生成同样的候选可运行：
