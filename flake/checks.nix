@@ -63,6 +63,32 @@ let
 in
 {
   inherit treefmt;
+  package-documentation =
+    let
+      tlp = hostConfiguration.services.tlp.package;
+      tlpPd = hostConfiguration.services.tlp.pd.package;
+      manualEnvironment = pkgs.buildEnv {
+        name = "tlp-manual-ownership";
+        paths = [
+          tlp
+          tlpPd
+        ];
+        pathsToLink = [ "/share/man" ];
+        ignoreCollisions = false;
+      };
+    in
+    pkgs.runCommand "package-documentation-check" { } ''
+      test -x ${tlp}/bin/tlp
+      test -x ${tlpPd}/bin/tlpctl
+      test -s ${tlp}/share/man/man8/tlp.8.gz
+      test -s ${tlp}/share/man/man8/tlp-rdw.8.gz
+      for page in man1/tlpctl.1.gz man8/tlp-pd.8.gz man8/tlp-pd.service.8.gz; do
+        test ! -e "${tlp}/share/man/$page"
+        test -s "${tlpPd}/share/man/$page"
+        test -s "${manualEnvironment}/share/man/$page"
+      done
+      touch "$out"
+    '';
   zed-terminal =
     pkgs.runCommand "zed-terminal-check"
       {
