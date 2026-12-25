@@ -1,0 +1,58 @@
+name: Propose Rime model update
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: rime-model-update
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    if: github.repository == 'RanEigen/nixos-config' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Read published asset metadata
+        id: model
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/update-rime-model.py
+      - name: Open candidate PR for local verification
+        if: steps.model.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ASSET_ID: ${{ steps.model.outputs.asset_id }}
+        run: |
+          set -euo pipefail
+          branch="automation/rime-model-$ASSET_ID"
+          existing=$(gh pr list --state all --head "$branch" --json number --jq '.[0].number // empty')
+          if [[ -n "$existing" ]]; then
+            echo "Candidate already exists as PR #$existing; leaving it for manual verification."
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git add -- home/desktop/fcitx5.nix
+          git commit -m "Update Rime grammar asset to $ASSET_ID"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "Update Rime model asset to $ASSET_ID" \
+            --body "Metadata-only proposal; do not merge yet.
+
+          - [ ] Local updater regression tests pass.
+          - [ ] The pinned model downloads with the specified hash.
+          - [ ] Rime deployment and actual conversion pass.
+          - [ ] Local checks and affected system build pass without warnings.
+          - [ ] Maintainer approves this exact revision.
+
+          This task neither downloads the full model nor runs CI or requests auto-merge."

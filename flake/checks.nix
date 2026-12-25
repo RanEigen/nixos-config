@@ -27,13 +27,13 @@ let
     && hm.xdg.dataHome == "${home}/.local/share"
     && hm.xdg.cacheHome == "${home}/.cache"
     && hm.xdg.stateHome == "${home}/.local/state";
-  rimeSharedData = pkgs.symlinkJoin {
-    name = "rime-check-shared-data";
-    paths = [
-      pkgs.rime-ice
-      pkgs.rime-data
-    ];
-  };
+  rimeAddons = builtins.filter (
+    addon: (addon.pname or "") == "fcitx5-rime"
+  ) hostConfiguration.i18n.inputMethod.fcitx5.addons;
+  # 验收实际安装的 Fcitx-Rime 数据，不能另拼一个优先级不同的测试数据目录。
+  rimeSharedData =
+    assert builtins.length rimeAddons == 1;
+    builtins.head rimeAddons;
   baseProfileConfiguration = inputs.nixpkgs.lib.nixosSystem {
     inherit system;
     specialArgs = {
@@ -63,6 +63,46 @@ let
 in
 {
   inherit treefmt;
+  package-documentation =
+    let
+      tlp = hostConfiguration.services.tlp.package;
+      tlpPd = hostConfiguration.services.tlp.pd.package;
+      manualEnvironment = pkgs.buildEnv {
+        name = "tlp-manual-ownership";
+        paths = [
+          tlp
+          tlpPd
+        ];
+        pathsToLink = [ "/share/man" ];
+        ignoreCollisions = false;
+      };
+    in
+    pkgs.runCommand "package-documentation-check" { } ''
+      test -x ${tlp}/bin/tlp
+      test -x ${tlpPd}/bin/tlpctl
+      test -s ${tlp}/share/man/man8/tlp.8.gz
+      test -s ${tlp}/share/man/man8/tlp-rdw.8.gz
+      for page in man1/tlpctl.1.gz man8/tlp-pd.8.gz man8/tlp-pd.service.8.gz; do
+        test ! -e "${tlp}/share/man/$page"
+        test -s "${tlpPd}/share/man/$page"
+        test -s "${manualEnvironment}/share/man/$page"
+      done
+      touch "$out"
+    '';
+  zed-terminal =
+    pkgs.runCommand "zed-terminal-check"
+      {
+        nativeBuildInputs = [
+          pkgs.python3
+          pkgs.starship
+        ];
+      }
+      ''
+        python ${../scripts/check-zed-terminal.py} \
+          ${pkgs.writeText "zed-user-settings.json" (builtins.toJSON homeManagerUserConfiguration.programs.zed-editor.userSettings)} \
+            ${pkgs.runtimeShell}
+          touch "$out"
+      '';
   pre-commit = inputs.git-hooks.lib.${system}.run {
     src = inputs.self;
     excludes = [ ".*hardware-configuration\\.nix$" ];
@@ -119,12 +159,81 @@ in
     test "$(${pkgs.xdg-user-dirs}/bin/xdg-user-dir DOCUMENTS)" = ${lib.escapeShellArg homeManagerUserConfiguration.xdg.userDirs.documents}
     touch "$out"
   '';
+  # 使用 Fcitx 自身解析器，防止无效键名被静默变成空快捷键。
+  fcitx5-config =
+    let
+      fcitxPackage = hostConfiguration.i18n.inputMethod.package;
+    in
+    assert hostConfiguration.i18n.inputMethod.enable;
+    assert hostConfiguration.i18n.inputMethod.type == "fcitx5";
+    assert !hostConfiguration.i18n.inputMethod.fcitx5.ignoreUserConfig;
+    assert builtins.elem pkgs.xprop hostConfiguration.environment.systemPackages;
+    pkgs.runCommandCC "fcitx5-config-check"
+      {
+        nativeBuildInputs = [ pkgs.pkg-config ];
+        buildInputs = [ pkgs.fcitx5 ];
+      }
+      ''
+        $CXX -std=c++20 -Wall -Wextra -Werror ${../scripts/check-fcitx5-config.cpp} \
+          $(pkg-config --cflags --libs Fcitx5Core) -o check-fcitx5
+        cp ${homeManagerUserConfiguration.xdg.configFile."fcitx5/config".source} config
+        chmod u+w config
+        ./check-fcitx5 config
+        sed 's/Control+space/Ctrl+space/' config > invalid-key
+        if ./check-fcitx5 invalid-key > invalid-key.log 2>&1; then
+          echo "Invalid Ctrl spelling was accepted" >&2
+          exit 1
+        fi
+        grep -q 'Hotkey/TriggerKeys/0' invalid-key.log
+        cp config unknown-option
+        printf '\n[Behavior]\nUnknownFcitxOption=True\n' >> unknown-option
+        if ./check-fcitx5 unknown-option > unknown-option.log 2>&1; then
+          echo "Unknown Fcitx option was accepted" >&2
+          exit 1
+        fi
+        grep -q 'Unknown Fcitx option: Behavior/UnknownFcitxOption' unknown-option.log
+        cp config conflicting-group
+        printf '\n[Hotkey/EnumerateGroupForwardKeys]\n0=Control+space\n' >> conflicting-group
+        if ./check-fcitx5 conflicting-group > conflicting-group.log 2>&1; then
+          echo "Conflicting group shortcut was accepted" >&2
+          exit 1
+        fi
+        grep -q 'must not bind group-switch keys' conflicting-group.log
+        for addon in rime fcitx4frontend ibusfrontend xim xcb waylandim; do
+          test -f "${fcitxPackage}/share/fcitx5/addon/$addon.conf"
+        done
+        test -f ${fcitxPackage}/${pkgs.libsForQt5.qtbase.qtPluginPrefix}/platforminputcontexts/libfcitx5platforminputcontextplugin.so
+        test -f ${fcitxPackage}/${pkgs.qt6.qtbase.qtPluginPrefix}/platforminputcontexts/libfcitx5platforminputcontextplugin.so
+        test -x ${fcitxPackage}/bin/fcitx5-qt5-immodule-probing
+        test -x ${fcitxPackage}/bin/fcitx5-qt6-immodule-probing
+        cmp ${fcitxPackage}/share/rime-data/double_pinyin_flypy.schema.yaml ${pkgs.rime-ice}/share/rime-data/double_pinyin_flypy.schema.yaml
+        cmp ${rimeSharedData}/share/rime-data/double_pinyin_flypy.schema.yaml ${pkgs.rime-ice}/share/rime-data/double_pinyin_flypy.schema.yaml
+        grep -q '^Exec=${fcitxPackage}/bin/fcitx5' ${fcitxPackage}/etc/xdg/autostart/org.fcitx.Fcitx5.desktop
+        grep -q '^Exec=${fcitxPackage}/bin/fcitx5' ${fcitxPackage}/share/dbus-1/services/org.fcitx.Fcitx5.service
+        mkdir -p sync-test/device
+        printf 'snapshot\n' > sync-test/device/default.custom.yaml
+        printf 'dictionary\n' > sync-test/device/rime_ice.userdb.txt
+        printf 'immutable source\n' > source.yaml
+        chmod 444 sync-test/device/default.custom.yaml sync-test/device/rime_ice.userdb.txt source.yaml
+        ln -s "$PWD/source.yaml" sync-test/device/linked.yaml
+        bash ${../scripts/prepare-rime-sync.sh} "$PWD/sync-test"
+        test -w sync-test/device/default.custom.yaml
+        test ! -w sync-test/device/rime_ice.userdb.txt
+        test ! -w source.yaml
+        test -L sync-test/device/linked.yaml
+        bash ${../scripts/prepare-rime-sync.sh} "$PWD/sync-test"
+        bash ${../scripts/prepare-rime-sync.sh} "$PWD/not-created"
+        test ! -e not-created
+        echo "Fcitx frontends, Qt plugins and addon-aware startup entries verified"
+        touch "$out"
+      '';
   # 实际部署到隔离目录，避免只构建 HM 却漏检无效方案补丁和词库。
   rime-config =
-    pkgs.runCommand "rime-config-check"
+    pkgs.runCommandCC "rime-config-check"
       {
         nativeBuildInputs = [
           pkgs.librime
+          pkgs.pkg-config
           (pkgs.python3.withPackages (p: [ p.pyyaml ]))
         ];
       }
@@ -136,7 +245,13 @@ in
               lib.mapAttrsToList
                 (
                   name: file:
-                  "ln -s ${lib.escapeShellArg "${file.source}"} user/${lib.escapeShellArg (lib.removePrefix "fcitx5/rime/" name)}"
+                  let
+                    relative = lib.removePrefix "fcitx5/rime/" name;
+                  in
+                  ''
+                    mkdir -p ${lib.escapeShellArg "user/${builtins.dirOf relative}"}
+                    ln -s ${lib.escapeShellArg "${file.source}"} ${lib.escapeShellArg "user/${relative}"}
+                  ''
                 )
                 (
                   lib.filterAttrs (
@@ -145,7 +260,15 @@ in
                 )
             )}
              rime_deployer --build "$PWD/user" ${rimeSharedData}/share/rime-data "$PWD/user/build" > deploy.log 2>&1 || { cat deploy.log; exit 1; }
-             python ${../scripts/check-rime.py} "$PWD/user" ${rimeSharedData}/share/rime-data
+              python ${../scripts/check-rime.py} "$PWD/user" ${rimeSharedData}/share/rime-data
+              $CC -Wall -Wextra -Werror ${../scripts/check-rime-runtime.c} \
+                $(pkg-config --cflags --libs rime) -o rime-runtime
+              ./rime-runtime ${rimeSharedData}/share/rime-data "$PWD/user" > runtime.log 2>&1 || { cat runtime.log; exit 1; }
+              cat runtime.log
+              if grep -Ei 'warning|error' runtime.log; then
+                echo "Rime runtime warnings or errors block acceptance" >&2
+                exit 1
+              fi
             touch "$out"
       '';
   # 使用所装合成器校验主配置和主机 include；不读取宿主机 ~/.config。
@@ -153,6 +276,8 @@ in
     assert homeManagerUserConfiguration.programs.noctalia.systemd.enable;
     assert
       !(builtins.elem "noctalia" homeManagerUserConfiguration.programs.umbriel.settings.general.autostart);
+    assert
+      !(builtins.elem "fcitx5" homeManagerUserConfiguration.programs.umbriel.settings.general.autostart);
     assert homeManagerUserConfiguration.services.wlsunset.enable;
     assert homeManagerUserConfiguration.services.wlsunset.duration == null;
     assert

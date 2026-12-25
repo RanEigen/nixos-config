@@ -20,6 +20,18 @@
     irqbalance.enable = true;
     tlp = {
       enable = true;
+      # install-man also installs RDW/PD manuals. Each companion package must
+      # own its own manuals; keep all executables and power policies unchanged.
+      # Remove when upstream's TLP derivation selects install-man-tlp itself.
+      package =
+        (pkgs.tlp.override {
+          enableRDW = config.networking.networkmanager.enable;
+        }).overrideAttrs
+          (old: {
+            installTargets = map (
+              target: if target == "install-man" then "install-man-tlp" else target
+            ) old.installTargets;
+          });
       settings = {
         # 动态调频避免线圈啸叫。
         CPU_SCALING_GOVERNOR_ON_AC = "powersave";

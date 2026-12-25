@@ -1,13 +1,47 @@
 # Fcitx5 / Rime 用户配置；系统接线见 system/input-method.nix。
-{ pkgs, userConfig, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  userConfig,
+  ...
+}:
 
 let
   wanxiangGrammar = pkgs.fetchurl {
-    url = "https://github.com/amzxyz/RIME-LMDG/releases/download/LTS/wanxiang-lts-zh-hans.gram";
-    hash = "sha256-j68GaYigD90x4NgPIx4LjbjqePNBKzIUxwD9PrtTrw4=";
+    name = "wanxiang-lts-zh-hans.gram";
+    # Asset IDs pin content; the LTS tag itself is mutable. Updated by the root script.
+    url = "https://api.github.com/repos/amzxyz/rime-wanxiang-data/releases/assets/920606382";
+    curlOptsList = [
+      "-H"
+      "Accept: application/octet-stream"
+    ];
+    hash = "sha256-9SQpnjQneIPzYGjsLNA2uskdFmVsOfZieckUCKoKdCs=";
   };
+  # OpenCC 1.4 requires an explicit group policy; upstream Emoji JSON omits it.
+  # Preserve its existing short-circuit behavior. Remove when upstream supplies the field.
+  emojiOpenCC = pkgs.runCommand "rime-emoji-opencc.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+    jq --arg root "${pkgs.rime-ice}/share/rime-data/opencc/" '
+      walk(if type == "object" then
+        (if .type? == "group" then .match_policy //= "short_circuit" else . end)
+        | (if .file? and (.file | startswith("/") | not) then
+            .file = $root + .file else . end)
+      else . end)' \
+      ${pkgs.rime-ice}/share/rime-data/opencc/emoji.json > "$out"
+  '';
 in
 {
+  # 仅修复已有同步副本的可写性；不碰受 HM 管理的源文件、符号链接或用户词库。
+  home.activation.prepareRimeSync = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
+    run ${pkgs.coreutils}/bin/env PATH=${
+      lib.makeBinPath [
+        pkgs.coreutils
+        pkgs.findutils
+      ]
+    } \
+      ${pkgs.bash}/bin/bash ${../../scripts/prepare-rime-sync.sh} \
+      ${lib.escapeShellArg "${config.xdg.dataHome}/fcitx5/rime/sync"}
+  '';
   xdg = {
     configFile = {
       # 用户配置优先于 /etc/xdg，必须显式引用同一主题名。
@@ -48,13 +82,17 @@ in
           EnumerateForwardKeys=
           # 向后切换输入法
           EnumerateBackwardKeys=
+          # 仅有 Default 分组，不复用中英切换键，也不占用启动器的 Super+Space。
+          EnumerateGroupForwardKeys=
+          EnumerateGroupBackwardKeys=
           # 轮换输入法时跳过第一个输入法
           EnumerateSkipFirst=False
           # 触发修饰键快捷键的时限 (毫秒)
           ModifierOnlyKeyTimeout=250
 
           [Hotkey/TriggerKeys]
-          0=Ctrl+space
+          # Fcitx 使用 Control；Ctrl 会静默解析为空键。
+          0=Control+space
           1=Shift+space
           2=Zenkaku_Hankaku
           3=Hangul
@@ -67,13 +105,6 @@ in
 
           [Hotkey/AltTriggerKeys]
           0=Shift_L
-
-          [Hotkey/EnumerateGroupForwardKeys]
-          0=Ctrl+space
-          1=Shift+space
-
-          [Hotkey/EnumerateGroupBackwardKeys]
-          0=Shift+Ctrl+space
 
           [Hotkey/PrevPage]
           0=Up
@@ -131,6 +162,7 @@ in
     };
     dataFile = {
       "fcitx5/rime/wanxiang-lts-zh-hans.gram".source = wanxiangGrammar;
+      "fcitx5/rime/opencc/emoji.json".source = emojiOpenCC;
       "fcitx5/rime/rime_ice.extended.dict.yaml".source = ./rime/rime_ice.extended.dict.yaml;
       "fcitx5/rime/nixos_math.dict.yaml".source = ./rime/nixos_math.dict.yaml;
       "fcitx5/rime/nixos_computer.dict.yaml".source = ./rime/nixos_computer.dict.yaml;
