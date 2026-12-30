@@ -40,13 +40,12 @@ in
       };
       persistentTimer = true;
     };
-    btrfs.autoScrub = {
+    # 使用上游默认月度策略，并按设备去重多个子卷。
+    btrfs.autoScrub.enable = true;
+    smartd = {
       enable = true;
-      interval = "monthly";
-      fileSystems = [
-        "/"
-        "/home"
-      ];
+      # 个人可信用户主机：经系统 D-Bus 将磁盘告警转发到桌面。
+      notifications.systembus-notify.enable = true;
     };
   };
   # .snapshots 必须是子卷；此模块不创建目录或修改现有磁盘布局。

@@ -31,6 +31,18 @@
     "ntp.sjtu.edu.cn"
   ];
 
+  # 保留跨重启的故障日志，同时限制日志和崩溃转储的磁盘占用。
+  services.journald.settings.Journal = {
+    Storage = "persistent";
+    SystemMaxUse = "1G";
+    SystemKeepFree = "5G";
+    MaxRetentionSec = "14day";
+  };
+  systemd.coredump.settings.Coredump = {
+    MaxUse = "2G";
+    KeepFree = "5G";
+  };
+
   home-manager = {
     useGlobalPkgs = true;
     useUserPackages = true;
