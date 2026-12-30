@@ -1,7 +1,6 @@
-{ inputs, userConfig, ... }:
+{ userConfig, ... }:
 {
   imports = [
-    inputs.chaotic.nixosModules.default
     ../../system/base.nix
     ../../system/desktop.nix
     ../../system/development.nix

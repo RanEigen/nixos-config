@@ -13,9 +13,6 @@
     }
   ];
   catppuccin.limine.enable = true;
-  # Zen 与 CachyOS 作为可选启动项。
-  specialisation.zen.configuration.boot.kernelPackages = pkgs.linuxPackages_zen;
-  specialisation.cachyos.configuration.boot.kernelPackages = pkgs.linuxPackages_cachyos;
 
   boot = {
     # 跟随锁定 Nixpkgs 的最新稳定内核，不采用 RC；更新 lock 后随系统构建。
@@ -36,13 +33,7 @@
         enable = true;
         efiSupport = true;
         efiInstallAsRemovable = true;
-        maxGenerations = 3; # ESP 容量限制；保留回滚入口。
-        # 上游额外生成一个直达项；只保留完整代际菜单，不删回滚或特殊化。
-        extraInstallCommands = ''
-          ${pkgs.gnused}/bin/sed -i \
-            '/^\/NixOS$/,/^\/+NixOS generations$/{ /^\/+NixOS generations$/!d; }' \
-            ${lib.escapeShellArg "${config.boot.loader.efi.efiSysMountPoint}/limine/limine.conf"}
-        '';
+        maxGenerations = 5; # 保留回滚入口；部署前确认 ESP 剩余空间。
         enableEditor = true;
         extraConfig = ''
           mouse: yes

@@ -4,11 +4,6 @@
   inputs = {
     # 系统固定在 26.11 稳定分支；具体提交由 flake.lock 固定。
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-    # Nyx 使用同一份 Home Manager 模块。
-    chaotic = {
-      url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
-      inputs.home-manager.follows = "home-manager";
-    };
     # Nixvim 和 selector4nix 共享此依赖。仓库本身使用原生 outputs。
     flake-parts = {
       url = "github:hercules-ci/flake-parts";

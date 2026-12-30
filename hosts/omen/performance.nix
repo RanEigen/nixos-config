@@ -12,7 +12,6 @@
     pkgs.tlp-pd
   ];
   services = {
-    system76-scheduler.enable = true;
     scx-loader = {
       enable = true;
       config.default_sched = "scx_lavd";
