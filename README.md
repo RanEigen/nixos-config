@@ -96,15 +96,16 @@ TLP 的安装目标限定为自身及已启用的 RDW 手册，PD 手册由 `tlp
 提供监管数据库，并为非特权构建显式选择 virtiofsd 的 O_PATH 后端；
 这些设置仅作用于测试 VM，不切换宿主内核，也不关闭共享目录或验签功能。
 
-以下上游告警仍未解决，不因缓存命中而视作消失，也不在本仓库添加源码补丁：
+Fcitx-Rime 使用 CMake 原生的 `CMAKE_POLICY_VERSION_MINIMUM=3.10`，只传入实际使用的构建与安装参数，避免 ECM 通用 hook 注入无关 KDE 目录；不修改源码或关闭警告。
 
-- `fcitx5-rime` 5.1.16 的 `CMakeLists.txt` 声明旧版本兼容，以及 nixpkgs 通用构建 hook 传入未使用参数。
-- `gawk` 5.4.1 的 `gawknotes.texi` 缺少 Info 目录元数据；构建系统包环境时 `install-info` 会报告缺少入口。
-- Home Manager 生成手册索引时，Fish 4.9.3 的九个手册页、Distrobox 1.8.2.6 的 `distrobox-compatibility(1)` 和 Okular 的土耳其语手册页产生 `whatis parse ... failed` 警告。2026-12-30 的集成候选实际系统构建成功，但仍有这些警告，不能视为零警告验收通过。
+Gawk 的 Info 目录信息，以及 Fish、Distrobox 和 Okular 手册缺失的 NAME 索引信息，
+由相应应用旁的文档 companion 包补齐。原程序和完整手册保留不变；Info 的字节偏移表随新增元数据更新。
+`lib/documentation.nix` 只生成文档，不替换程序。上游补齐元数据时修复脚本会拒绝重复添加，提示移除该临时接线。
+`documentation-indexes` check 使用真实 `lexgrog` 和 GNU Info 验证合并环境的索引、节点跳转与程序路径；单元测试验证内容保留、字节偏移和上游修复检测。
 
-复核时分别查看 Fcitx-Rime 派生的完整构建日志，以及
-`nix build .#nixosConfigurations.omen.config.system.build.toplevel --no-link --print-build-logs` 的原始输出。
-按照本仓库零告警标准，上述未解决项仍阻止合并；Umbriel/WPS 的已知焦点问题按维护者要求等待上游，不作本地改动。
+复核时查看 Fcitx-Rime 的实际构建日志，以及
+`nix build .#nixosConfigurations.omen.config.system.build.toplevel --no-link --print-build-logs` 的原始输出，不能以缓存命中代替告警复核。
+Umbriel/WPS 的已知焦点问题按维护者要求等待上游，不作本地改动。
 
 ## 显示器与系统恢复
 

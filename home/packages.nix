@@ -1,6 +1,7 @@
 # 无专属配置的桌面应用与会话工具。
 { pkgs, userConfig, ... }:
 let
+  documentation = import ../lib/documentation.nix { inherit pkgs; };
   # WPS 自带定制 Qt5，仅提供 X11 插件；隔离桌面的 Wayland 与字符集覆盖。
   wpsWithInputMethod = pkgs.symlinkJoin {
     name = "wpsoffice-cn-fcitx";
@@ -36,6 +37,12 @@ in
     # 文档工具
     kdePackages.kimageformats
     kdePackages.okular
+    (documentation.man kdePackages.okular {
+      "share/man/tr/man1/okular.1.gz" = [
+        "okular"
+        "document viewer"
+      ];
+    })
     # 会话工具
     wl-clipboard
     libnotify

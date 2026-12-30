@@ -63,6 +63,42 @@ let
 in
 {
   inherit treefmt;
+  documentation-indexes =
+    let
+      manuals = pkgs.buildEnv {
+        name = "man-paths";
+        paths = homeManagerUserConfiguration.home.packages;
+        pathsToLink = [ "/share/man" ];
+        extraOutputsToInstall = [ "man" ];
+        ignoreCollisions = true;
+      };
+    in
+    pkgs.runCommand "documentation-index-check"
+      {
+        nativeBuildInputs = [
+          pkgs.python3
+          pkgs.man-db
+          pkgs.texinfoInteractive
+        ];
+      }
+      ''
+        python ${../scripts}/test-documentation-index.py
+        for page in fish-doc fish-faq fish-for-bash-users fish-completions \
+          fish-prompt-tutorial fish-terminal-compatibility fish-interactive \
+          fish-tutorial fish-language distrobox-compatibility; do
+          gzip -dc "${manuals}/share/man/man1/$page.1.gz" > "$page.1"
+          lexgrog "$page.1"
+        done
+        gzip -dc ${manuals}/share/man/tr/man1/okular.1.gz > okular.1
+        lexgrog okular.1
+        info --file=${hostConfiguration.system.path}/share/info/gawknotes.info \
+          --node='General Maintainership' --output=info-node.txt
+        grep -Fq 'General Maintainership' info-node.txt
+        grep -Fq '(gawknotes)' ${hostConfiguration.system.path}/share/info/dir
+        test "$(readlink -f ${homeManagerUserConfiguration.home.path}/bin/fish)" \
+          = "$(readlink -f ${pkgs.fish}/bin/fish)"
+        touch "$out"
+      '';
   package-documentation =
     let
       tlp = hostConfiguration.services.tlp.package;

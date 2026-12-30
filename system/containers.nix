@@ -1,9 +1,20 @@
 { pkgs, userConfig, ... }:
+let
+  documentation = import ../lib/documentation.nix { inherit pkgs; };
+in
 {
   environment.systemPackages = [ pkgs.fuse-overlayfs ];
   programs.fuse.userAllowOther = true;
   users.users.${userConfig.user.userName}.extraGroups = [ "podman" ];
-  home-manager.users.${userConfig.user.userName}.home.packages = [ pkgs.distrobox ];
+  home-manager.users.${userConfig.user.userName}.home.packages = [
+    pkgs.distrobox
+    (documentation.man pkgs.distrobox {
+      "share/man/man1/distrobox-compatibility.1.gz" = [
+        "distrobox-compatibility"
+        "Distrobox image compatibility"
+      ];
+    })
+  ];
 
   # Podman 为 distrobox 提供 rootless 容器。
   # 不开 dockerSocket：rootful 兼容 socket（/run/podman/podman.sock）≈ root；distrobox 用 rootless 即可
