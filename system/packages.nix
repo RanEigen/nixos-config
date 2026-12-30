@@ -1,8 +1,12 @@
 # root / TTY 排障工具；会话与字体依赖由 桌面模块 选择。
 { pkgs, ... }:
+let
+  documentation = import ../lib/documentation.nix { inherit pkgs; };
+in
 {
   environment = {
     systemPackages = with pkgs; [
+      documentation.gawkInfo
       wget
       git # root 救援需要；用户 Git 配置由 HM 管理。
       traceroute

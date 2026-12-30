@@ -1,6 +1,49 @@
 # Shell 插件与日常工具缩写；系统维护使用完整命令。
 { pkgs, ... }:
+let
+  documentation = import ../../lib/documentation.nix { inherit pkgs; };
+in
 {
+  home.packages = [
+    (documentation.man pkgs.fish {
+      "share/man/man1/fish-doc.1.gz" = [
+        "fish-doc"
+        "fish shell documentation"
+      ];
+      "share/man/man1/fish-faq.1.gz" = [
+        "fish-faq"
+        "fish frequently asked questions"
+      ];
+      "share/man/man1/fish-for-bash-users.1.gz" = [
+        "fish-for-bash-users"
+        "fish guide for Bash users"
+      ];
+      "share/man/man1/fish-completions.1.gz" = [
+        "fish-completions"
+        "fish command completion guide"
+      ];
+      "share/man/man1/fish-prompt-tutorial.1.gz" = [
+        "fish-prompt-tutorial"
+        "fish prompt tutorial"
+      ];
+      "share/man/man1/fish-terminal-compatibility.1.gz" = [
+        "fish-terminal-compatibility"
+        "fish terminal compatibility"
+      ];
+      "share/man/man1/fish-interactive.1.gz" = [
+        "fish-interactive"
+        "interactive use of fish"
+      ];
+      "share/man/man1/fish-tutorial.1.gz" = [
+        "fish-tutorial"
+        "fish shell tutorial"
+      ];
+      "share/man/man1/fish-language.1.gz" = [
+        "fish-language"
+        "fish scripting language"
+      ];
+    })
+  ];
   programs.fish = {
     enable = true;
     functions = {

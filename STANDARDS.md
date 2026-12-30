@@ -23,6 +23,7 @@
 | `home/` | 用户软件、应用设置、会话、终端、编辑器与开发工作流 |
 | `settings.nix` | 跨模块共享的用户身份、偏好、主题和包策略 |
 | `flake/` | 仓库检查、临时开发环境 |
+| `lib/` | 多个模块共用的纯构造函数；不接线系统选项 |
 | `assets/` | 配置直接引用的小型静态资源 |
 | `secrets/` | SOPS 密文，收件人和匹配规则由 `.sops.yaml` 管理 |
 
@@ -42,7 +43,7 @@
 |---|---|
 | 基础 | `system/base.nix` 接入 `home/base.nix`，提供网络、用户、Nix、终端和 Git。NetworkManager 默认启用，可由主机覆盖 |
 | 桌面 | `system/desktop.nix` 接入 `home/desktop/`。登录环境与合成器的输入法变量分别验证，保留 GTK 和容器兼容行为 |
-| 开发 | `system/development.nix` 接入 `home/development.nix`，提供命令行开发、Nixvim、GHC 与 Shake。VSCode 和 Zed 由主机单独选择 |
+| 开发 | `system/development.nix` 接入 `home/development.nix`，提供通用命令行开发工具与 Nixvim；低频语言工具链由各项目提供。VSCode 和 Zed 由主机单独选择 |
 | 容器与兼容库 | `system/containers.nix` 和 `system/nix-ld.nix` 分别选择。AppImage 随桌面启用 |
 | 下载缓存 | `system/nix-cache.nix` 管理 selector4nix、镜像、可信公钥和传输策略。基础组合保留官方缓存 |
 | 代理 | 由主机分别接入 `system/proxy/mihomo.nix`、`sub-store.nix` 和运行时秘密。两个服务独立启动，TUI 可脱离桌面。面板入口与快捷键由桌面侧选择 |
@@ -90,3 +91,9 @@ nix build .#nixosConfigurations.omen.config.system.build.toplevel --dry-run --no
 `--no-build` 仅求值。执行具体检查可用 `nix build .#checks.x86_64-linux.managed-proxy-config --no-link --no-write-lock-file --option abort-on-warn true`，完整检查使用 `nix flake check --no-write-lock-file --option abort-on-warn true`。先审查构建计划，大规模编译需单独授权。
 
 部署前构建受影响的系统。实机验收按修改范围检查登录、硬件、DNS、TUN、订阅恢复和缓存下载。提交按独立功能组织，明确记录未验证项。
+
+## 个人主机的可靠性
+
+- 原生机制优先；只为实际需求增加服务、选项或配置组合，不预先建立通用容灾框架。
+- 非必要外设缺失不能阻止基本登录；显示器策略须保留安全默认值，并验证热插拔和锁屏。
+- 保留 TTY、已知可用的 NixOS 代际及 Live USB 恢复路径。静态检查不能替代受影响功能的实机验收。

@@ -5,7 +5,6 @@
   nix.settings = {
     # 第三方独有的构建产物由 Nix 直接查询，避免镜像的 404 影响命中。
     extra-substituters = [
-      "https://nyx-cache.chaotic.cx/"
       "https://noctalia.cachix.org/"
       "https://catppuccin.cachix.org/"
     ];

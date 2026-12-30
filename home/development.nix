@@ -7,13 +7,6 @@
   ...
 }:
 let
-  # 一个 GHC 环境同时提供 ghci、runghc 和 shake；正式项目仍使用独立 devShell。
-  haskellEnv = (pkgs.haskellPackages.ghcWithPackages.override { installDocumentation = false; }) (h: [
-    h.shake
-    h.vector
-    h.random
-    h.QuickCheck
-  ]);
   languages = import ./editors/languages.nix { inherit pkgs hostConfig; };
 in
 {
@@ -51,52 +44,49 @@ in
     max-cache-ttl 7200
   '';
   # 跨项目的手动实验工具；项目所需版本仍由各自 devShell 固定。
-  home.packages = [
-    haskellEnv
-  ]
-  ++ (with pkgs; [
-    # Nix 打包、项目开发与部署
-    nix-update
-    nixdoc
-    nix-init
-    nix-prefetch
-    nix-eval-jobs
-    hydra-check
-    flake-checker
-    nix-melt
-    nixos-anywhere
-    devenv
+  home.packages =
+    (with pkgs; [
+      # Nix 打包、项目开发与部署
+      nix-update
+      nixdoc
+      nix-init
+      nix-prefetch
+      nix-eval-jobs
+      hydra-check
+      flake-checker
+      nix-melt
+      nixos-anywhere
+      devenv
 
-    # 命令行编程助手
-    opencode
-    pi-coding-agent
-    codex
+      # 命令行编程助手
+      opencode
+      pi-coding-agent
+      codex
 
-    gcc
-    gnumake
-    cmake
-    ninja
-    meson
-    pkg-config
-    autoconf
-    automake
-    libtool
-    nixfmt
-    deadnix
-    shellcheck
-    tokei
-    mold
-    sccache
-    hyperfine
-    jless
-    yq
-    ouch
-    bear
-    cabal-install
-    sops
-    age
-    pass
-    pinentry-curses
-  ])
-  ++ languages.packages;
+      gcc
+      gnumake
+      cmake
+      ninja
+      meson
+      pkg-config
+      autoconf
+      automake
+      libtool
+      nixfmt
+      deadnix
+      shellcheck
+      tokei
+      mold
+      sccache
+      hyperfine
+      jless
+      yq
+      ouch
+      bear
+      sops
+      age
+      pass
+      pinentry-curses
+    ])
+    ++ languages.packages;
 }

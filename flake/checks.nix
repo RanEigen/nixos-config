@@ -63,6 +63,42 @@ let
 in
 {
   inherit treefmt;
+  documentation-indexes =
+    let
+      manuals = pkgs.buildEnv {
+        name = "man-paths";
+        paths = homeManagerUserConfiguration.home.packages;
+        pathsToLink = [ "/share/man" ];
+        extraOutputsToInstall = [ "man" ];
+        ignoreCollisions = true;
+      };
+    in
+    pkgs.runCommand "documentation-index-check"
+      {
+        nativeBuildInputs = [
+          pkgs.python3
+          pkgs.man-db
+          pkgs.texinfoInteractive
+        ];
+      }
+      ''
+        python ${../scripts}/test-documentation-index.py
+        for page in fish-doc fish-faq fish-for-bash-users fish-completions \
+          fish-prompt-tutorial fish-terminal-compatibility fish-interactive \
+          fish-tutorial fish-language distrobox-compatibility; do
+          gzip -dc "${manuals}/share/man/man1/$page.1.gz" > "$page.1"
+          lexgrog "$page.1"
+        done
+        gzip -dc ${manuals}/share/man/tr/man1/okular.1.gz > okular.1
+        lexgrog okular.1
+        info --file=${hostConfiguration.system.path}/share/info/gawknotes.info \
+          --node='General Maintainership' --output=info-node.txt
+        grep -Fq 'General Maintainership' info-node.txt
+        grep -Fq '(gawknotes)' ${hostConfiguration.system.path}/share/info/dir
+        test "$(readlink -f ${homeManagerUserConfiguration.home.path}/bin/fish)" \
+          = "$(readlink -f ${pkgs.fish}/bin/fish)"
+        touch "$out"
+      '';
   package-documentation =
     let
       tlp = hostConfiguration.services.tlp.package;
@@ -146,7 +182,6 @@ in
       == hostConfiguration.system.nixos.release;
     assert inputs.home-manager.inputs.nixpkgs.outPath == inputs.nixpkgs.outPath;
     assert inputs.nixvim.inputs.nixpkgs.outPath == inputs.nixpkgs.outPath;
-    assert inputs.chaotic.inputs.home-manager.outPath == inputs.home-manager.outPath;
     assert inputs.nixvim.inputs.flake-parts.outPath == inputs.flake-parts.outPath;
     assert inputs.selector4nix.inputs.flake-parts.outPath == inputs.flake-parts.outPath;
     assert inputs.omen-rs.inputs.naersk.inputs.nixpkgs.outPath == inputs.nixpkgs.outPath;
@@ -288,10 +323,22 @@ in
       == homeManagerUserConfiguration.gtk.iconTheme.name;
     assert builtins.elem "machine.toml"
       homeManagerUserConfiguration.programs.umbriel.settings.include.optional.files;
-    pkgs.runCommand "umbriel-config-check" { } ''
+    assert homeManagerUserConfiguration.services.kanshi.enable;
+    assert lib.all (
+      entry: lib.any (output: output.status == "enable") entry.profile.outputs
+    ) homeManagerUserConfiguration.services.kanshi.settings;
+    pkgs.runCommand "umbriel-config-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
       mkdir config
       cp ${homeManagerUserConfiguration.xdg.configFile."umbriel/config.toml".source} config/config.toml
       cp ${homeManagerUserConfiguration.xdg.configFile."umbriel/machine.toml".source} config/machine.toml
+      # 外屏缺失或 Kanshi 未启动时，内屏必须默认可用。
+      python - <<'PY'
+      import tomllib
+
+      with open("config/machine.toml", "rb") as stream:
+          config = tomllib.load(stream)
+      assert config["output"]["eDP-1"].get("enabled", True) is True
+      PY
       chmod u+w config/machine.toml
       ${lib.getExe hostConfiguration.programs.umbriel.package} config validate -c "$PWD/config/config.toml"
 
@@ -325,13 +372,11 @@ in
     assert hostConfiguration.nix.settings.substituters == [ "http://127.0.0.1:5496/" ];
     assert
       hostConfiguration.nix.settings.extra-substituters == [
-        "https://nyx-cache.chaotic.cx/"
         "https://noctalia.cachix.org/"
         "https://catppuccin.cachix.org/"
       ];
     assert lib.all (name: lib.any (lib.hasPrefix "${name}:") keys) [
       "cache.nixos.org-1"
-      "nyx-cache.chaotic.cx"
       "noctalia.cachix.org-1"
       "catppuccin.cachix.org-1"
     ];

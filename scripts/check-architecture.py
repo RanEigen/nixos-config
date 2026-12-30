@@ -7,7 +7,7 @@ from pathlib import Path
 root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
 errors = []
 files = [root / "flake.nix", root / "settings.nix"]
-for directory in ("flake", "system", "home", "hosts"):
+for directory in ("flake", "system", "home", "hosts", "lib"):
     files.extend((root / directory).rglob("*.nix"))
 
 for path in files:

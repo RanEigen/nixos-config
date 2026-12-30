@@ -35,15 +35,7 @@ direnv 状态，否则新终端的 hook 可能把项目 PATH 恢复成旧环境�
 可在 Zed 内置终端用 `status fish-path`、`command -v python` 和 `python --version`
 核对实际 shell 及项目解释器。CLI 测试通过不代替断点、预览和窗口交互的 GUI 验收。
 
-### Haskell 类型信息与交互查询
-
-HLS 的未标注顶层函数签名通过 Code Lens 显示；仅打开 inlay hints 不会显示这些签名。
-本配置启用 `code_lens = "on"`；Zed 1.30.2 只支持全局开关，其他语言的 Code Lens 也会显示。
-有效代码中的签名可点击插入。语法错误可能阻止整个模块的类型推断，应先处理诊断。
-
-交互查询使用 `Haskell: Cabal REPL`（项目组件）或 `Haskell: GHCi current file (standalone)`，
-在终端执行 `:type 表达式`、`:info 名称`；修改后用 `:reload` 重新加载。
-这是 GHCi 交互，不等同于编辑器内联求值。模块无法编译时，其定义可能无法加载进 REPL。
+低频语言（Haskell、Julia、R、OCaml、Zig）的编译器、语言服务器与编辑器适配由各项目提供；系统不再全局安装相应工具。C/C++、Rust、Go、Fortran 等现有开发支持保持不变。
 
 ## Rime 模型更新
 
@@ -104,11 +96,40 @@ TLP 的安装目标限定为自身及已启用的 RDW 手册，PD 手册由 `tlp
 提供监管数据库，并为非特权构建显式选择 virtiofsd 的 O_PATH 后端；
 这些设置仅作用于测试 VM，不切换宿主内核，也不关闭共享目录或验签功能。
 
-以下上游告警仍未解决，不因缓存命中而视作消失，也不在本仓库添加源码补丁：
+Fcitx-Rime 使用 CMake 原生的 `CMAKE_POLICY_VERSION_MINIMUM=3.10`，只传入实际使用的构建与安装参数，避免 ECM 通用 hook 注入无关 KDE 目录；不修改源码或关闭警告。
 
-- `fcitx5-rime` 5.1.16 的 `CMakeLists.txt` 声明旧版本兼容，以及 nixpkgs 通用构建 hook 传入未使用参数。
-- `gawk` 5.4.1 的 `gawknotes.texi` 缺少 Info 目录元数据；构建系统包环境时 `install-info` 会报告缺少入口。
+Gawk 的 Info 目录信息，以及 Fish、Distrobox 和 Okular 手册缺失的 NAME 索引信息，
+由相应应用旁的文档 companion 包补齐。原程序和完整手册保留不变；Info 的字节偏移表随新增元数据更新。
+`lib/documentation.nix` 只生成文档，不替换程序。上游补齐元数据时修复脚本会拒绝重复添加，提示移除该临时接线。
+`documentation-indexes` check 使用真实 `lexgrog` 和 GNU Info 验证合并环境的索引、节点跳转与程序路径；单元测试验证内容保留、字节偏移和上游修复检测。
 
-复核时分别查看 Fcitx-Rime 派生的完整构建日志，以及
-`nix build .#nixosConfigurations.omen.config.system.build.toplevel --no-link --print-build-logs` 的原始输出。
-按照本仓库零告警标准，上述未解决项仍阻止合并；Umbriel/WPS 的已知焦点问题按维护者要求等待上游，不作本地改动。
+复核时查看 Fcitx-Rime 的实际构建日志，以及
+`nix build .#nixosConfigurations.omen.config.system.build.toplevel --no-link --print-build-logs` 的原始输出，不能以缓存命中代替告警复核。
+Umbriel/WPS 的已知焦点问题按维护者要求等待上游，不作本地改动。
+
+## 显示器与系统恢复
+
+内屏默认启用；Kanshi 随 Wayland 会话自动切换已知的 HDMI / 内屏拓扑。外接屏保留原有布局，Noctalia 为未匹配的在线屏幕提供默认登录框。未知拓扑不强制应用关闭输出的策略。
+
+实机验收：仅内屏冷启动登录、连接 HDMI 登录、拔插 HDMI、锁屏时拔插并解锁。Kanshi 未启动时检查内屏默认输出；若它在运行时停止，已应用的输出状态可能保留。
+
+图形会话内可使用 `umbriel msg output-enable eDP-1` 恢复内屏。黑屏时优先使用 Ctrl+Alt+F3 进入 TTY，保存工作后重新登录。系统更新异常时从引导菜单选择已知正常的代际；无法启动时使用 Live USB。无需维护独立救援系统。外部应用资源失效时只临时调整相应模块，不删除用户数据。
+
+### 本机稳定性验收与回滚
+
+确认新代际的冷启动、锁屏热插拔、合盖休眠及唤醒、Wi-Fi/蓝牙/音频恢复和 NVIDIA CUDA 正常后，再认定为已知正常版本。核对 `systemctl --failed`、`systemctl --user --failed` 和 `journalctl --user -b -u home-manager.service`；如有 HM 备份冲突，先人工归档旧备份，不自动覆盖。
+
+在本机已正常启动且当前激活配置也已验收时，可手动保护该启动闭包（不执行切换，不覆盖既有保护链接）：
+
+```bash
+readlink -f /run/booted-system
+readlink -f /run/current-system
+sudo ln -s "$(readlink -f /run/booted-system)" /nix/var/nix/gcroots/known-good-system
+sudo nix-store --gc --print-roots
+```
+
+仅在两个路径一致且实机验收通过时执行创建链接的命令。该 GC root 保护 Store 闭包，不保证代际继续出现在 Limine 菜单；更换保护目标需人工确认，保留 Live USB。部署前用 `df -h /boot /nix`、`sudo btrfs filesystem usage /`、`sudo snapper -c root list` 和 `sudo snapper -c home list` 检查容量与快照；未取得实际空间数据前不调整 GC 阈值。
+
+SMART 告警使用原生 systembus-notify 转发到 Noctalia。登录后检查 `systemctl --user status systembus-notify.service`，可通过 `dbus-send --system / net.nuetzlich.SystemNotifications.Notify 'string:SMART notification test'` 验证显示路径（并非真实硬盘告警）。任意本地用户可发送此类通知，只用于信任本地用户的个人机器；仍应检查 `journalctl -u smartd`。
+
+Snapper 和系统代际不替代独立磁盘备份。备份目标、加密和恢复测试由用户确认后执行，不自动选择磁盘或上传数据。长时间计算可按需使用 `systemd-inhibit --what=sleep:idle --mode=block -- ./program`，不全局关闭休眠；合盖时仍需检查设备实际策略及散热。

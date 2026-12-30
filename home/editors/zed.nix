@@ -33,7 +33,6 @@ in
     enable = true;
     extensions = [
       "nix"
-      "haskell"
       "typst"
       "yaml"
       "toml"
@@ -41,7 +40,6 @@ in
       "fortran"
       "lua"
       "fish"
-      "zig"
       "html"
       "scss"
       "marksman"
@@ -51,37 +49,9 @@ in
       "neocmake"
       "dockerfile"
       "xml"
-      "julia"
-      "r"
-      "ocaml"
       "glsl"
     ];
     userTasks = [
-      (
-        (task "Haskell: run current file (standalone)" "runghc" [ "$ZED_FILE" ])
-        // {
-          cwd = "$ZED_DIRNAME";
-        }
-      )
-      (
-        (task "Haskell: GHCi current file (standalone)" "ghci" [ "$ZED_FILE" ])
-        // {
-          cwd = "$ZED_DIRNAME";
-        }
-      )
-      (
-        (task "Haskell: typecheck current file (standalone)" "ghc" [
-          "-fno-code"
-          "$ZED_FILE"
-        ])
-        // {
-          cwd = "$ZED_DIRNAME";
-        }
-      )
-      (task "Haskell: Cabal REPL" "cabal" [ "repl" ])
-      (task "Haskell: Cabal test" "cabal" [ "test" ])
-      (task "Haskell: Shakefile" "runghc" [ "Shakefile.hs" ])
-      (task "Haskell: HLint" "hlint" [ "." ])
       (task "CMake: configure Debug (build/)" "cmake" [
         "-S"
         "."
@@ -215,9 +185,6 @@ in
     ];
     userSettings = {
       load_direnv = "shell_hook";
-      # HLS inferred signatures use Code Lens, not inlay hints.
-      # Zed 1.30 exposes this as an editor-wide setting only.
-      code_lens = "on";
       # nix develop 的 SHELL 可能是不含交互功能的 Bash；不要拿它渲染 Starship。
       # 非登录 Fish 保留工作区环境，项目工具仍从 PATH 解析。
       terminal.shell.with_arguments = {
@@ -309,13 +276,6 @@ in
           language_servers = [ "tinymist" ];
           formatter = "language_server";
         };
-        Haskell = {
-          tab_size = 2;
-          hard_tabs = false;
-          format_on_save = "on";
-          language_servers = [ "hls" ];
-          formatter = "language_server";
-        };
         "Shell Script" = {
           tab_size = 2;
           hard_tabs = false;
@@ -338,7 +298,6 @@ in
       lsp = {
         fortls.binary.path = null;
         lua-language-server.binary.path = lib.getExe pkgs.lua-language-server;
-        zls.binary.path = lib.getExe pkgs.zls;
         vtsls.binary = {
           path = lib.getExe pkgs.vtsls;
           arguments = [ "--stdio" ];
@@ -368,15 +327,6 @@ in
           arguments = [ "--stdio" ];
         };
         lemminx.binary.path = lib.getExe pkgs.lemminx;
-        r_language_server.binary = {
-          path = lib.getExe' languages.r "R";
-          arguments = [
-            "--slave"
-            "-e"
-            "languageserver::run()"
-          ];
-        };
-        ocamllsp.binary.path = lib.getExe' pkgs.ocamlPackages.ocaml-lsp "ocamllsp";
         glsl_analyzer.binary.path = lib.getExe pkgs.glsl_analyzer;
         rust-analyzer.binary.path = null;
         gopls.binary.path = null;
@@ -395,11 +345,6 @@ in
             formatterMode = "typstyle";
             exportPdf = "onSave";
           };
-        };
-        # 让项目的 direnv 优先提供与 GHC 匹配的 HLS。
-        hls = {
-          binary.path = null;
-          settings.haskell.formattingProvider = "fourmolu";
         };
         bash-language-server.binary = {
           path = lib.getExe pkgs.bash-language-server;
