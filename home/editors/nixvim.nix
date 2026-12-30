@@ -194,10 +194,6 @@ in
           ruff = nvimServer;
           clangd = nvimServer;
           tinymist = nvimServer;
-          hls = nvimServer // {
-            # HLS must use the project's GHC from the active devShell.
-            installGhc = false;
-          };
           bashls = nvimServer;
           yamlls = nvimServer;
           taplo = nvimServer;

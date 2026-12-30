@@ -26,23 +26,16 @@ in
         usernamehw.errorlens
         eamodio.gitlens
         myriad-dreamin.tinymist
-        justusadam.language-haskell
-        haskell.haskell
         # Modern Fortran 依赖 cpptools，C/C++ 补全仍由 clangd 负责。
         ms-vscode.cpptools
         fortran-lang.linter-gfortran
         sumneko.lua
         ndonfris.fish-lsp
-        ziglang.vscode-zig
         prettier.prettier-vscode
         james-yu.latex-workshop
         ms-vscode.cmake-tools
         docker.docker
         redhat.vscode-xml
-        julialang.language-julia
-        reditorsupport.r
-        reditorsupport.r-syntax
-        ocamllabs.ocaml-platform
         # 锁定的 Nixpkgs 未收录这两个客户端，固定 Open VSX 发布包。
         (pkgs.vscode-utils.buildVscodeExtension {
           pname = "postgrestools";
@@ -81,7 +74,6 @@ in
         "editor.fontFamily" = "'Maple Mono NF CN', monospace";
         "git.autofetch" = true;
         "git.enableSmartCommit" = true;
-        "haskell.plugin.semanticTokens.globalOn" = true;
         # One set of language defaults; project config files own detailed style rules.
         "[nix]" = {
           "editor.tabSize" = 2;
@@ -121,11 +113,6 @@ in
           "editor.insertSpaces" = true;
           "editor.formatOnSave" = true;
         };
-        "[haskell]" = {
-          "editor.tabSize" = 2;
-          "editor.insertSpaces" = true;
-          "editor.formatOnSave" = true;
-        };
         "[shellscript]" = {
           "editor.tabSize" = 2;
           "editor.insertSpaces" = true;
@@ -161,11 +148,6 @@ in
         "fortran.linter.compilerPath" = lib.getExe' pkgs.gfortran "gfortran";
         "fortran.formatting.formatter" = "fprettify";
         "fortran.formatting.path" = lib.getExe pkgs.fprettify;
-        "zig.path" = lib.getExe' pkgs.zig "zig";
-        "zig.zls.path" = lib.getExe pkgs.zls;
-        "julia.executablePath" = lib.getExe' pkgs.julia-bin "julia";
-        "r.executablePath" = lib.getExe' languages.r "R";
-        "r.consolePath" = lib.getExe' languages.r "R";
         "postgres-language-server.bin" = lib.getExe pkgs.postgres-language-server;
         "postgres-language-server.allowVersionChecks" = false;
         "[javascript][javascriptreact][typescript][typescriptreact][html][css][scss]" = {
@@ -178,8 +160,6 @@ in
         "clangd.path" = lib.getExe' pkgs.clang-tools "clangd";
         "ruff.path" = [ (lib.getExe pkgs.ruff) ];
         "ruff.importStrategy" = "fromEnvironment";
-        "haskell.manageHLS" = "PATH";
-        "haskell.formattingProvider" = "fourmolu";
         "bashIde.shellcheckPath" = lib.getExe pkgs.shellcheck;
         "yaml.format.enable" = true;
         "evenBetterToml.schema.enabled" = true;

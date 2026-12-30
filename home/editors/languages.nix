@@ -2,16 +2,8 @@
 { pkgs, hostConfig }:
 let
   system = pkgs.stdenv.hostPlatform.system;
-  r = pkgs.rWrapper.override {
-    packages = with pkgs.rPackages; [
-      languageserver
-      lintr
-      styler
-    ];
-  };
 in
 {
-  inherit r;
   packages = with pkgs; [
     rustfmt
     go
@@ -20,16 +12,11 @@ in
     basedpyright
     ruff
     clang-tools
-    haskell-language-server
-    hlint
-    fourmolu
     fortls
     fprettify
     lua-language-server
     stylua
     fish-lsp
-    zig
-    zls
     vtsls
     prettier
     vscode-langservers-extracted
@@ -39,10 +26,6 @@ in
     neocmakelsp
     dockerfile-language-server
     lemminx
-    julia-bin
-    r
-    ocamlPackages.ocaml-lsp
-    ocamlPackages.ocamlformat
     glsl_analyzer
     bash-language-server
     yaml-language-server
